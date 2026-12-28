@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://nhniyogtnp2h"
-path="res://.godot/imported/clouds.png-9f5d0d015ba7172d1dce3c4f8f803f5e.ctex"
+uid="uid://cfyfx6lu2cwtj"
+path="res://.godot/imported/sky.png-336f2665fcf445d317f527ae344bd89c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://textures/clouds.png"
-dest_files=["res://.godot/imported/clouds.png-9f5d0d015ba7172d1dce3c4f8f803f5e.ctex"]
+source_file="res://textures/sky.png"
+dest_files=["res://.godot/imported/sky.png-336f2665fcf445d317f527ae344bd89c.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=2
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

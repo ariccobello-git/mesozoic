@@ -7,12 +7,18 @@
 | Solo `armeabi-v7a` | Le recensioni di entrambe le generazioni riportano un sistema a 32 bit |
 | Interfaccia a 1080p, resa 3D scalabile | Permette di scendere a 720p senza sfocare i testi |
 
+## Grafica per Mali-G31 (dalla 0.3.0)
+- Shader propri in `shaders/`: luce e foschia sui vertici, rilievo per pixel solo sugli animali vicini. I materiali standard di Godot costavano da 3 a 9 FPS sulla Stick.
+- Sole fermo: ombre degli alberi disegnate una volta in una mappa, che scurisce suolo, felci e animali. L'ombra degli animali è il corpo schiacciato sul terreno.
+- Cielo come immagine su una cupola. La risoluzione 3D varia da 432p a 1080p secondo i tempi misurati; i testi restano a 1080p.
+- La direzione del sole è scritta in tre punti (`light.gdshaderinc`, `world.gd`, `make_textures.py`): vanno cambiati insieme.
+
 ## Moduli
 - `main.gd`: stati, comandi, telecamera, movimento.
-- `world.gd`: terreno, piante in settori MultiMesh con versione semplificata da lontano, luce.
-- `tools/make_textures.py`: crea tutte le texture (pelle, suolo, corteccia, fronde, nuvole).
+- `world.gd`: terreno, piante in settori MultiMesh con versione semplificata da lontano, cielo e mappa delle ombre.
+- `tools/make_textures.py`: crea tutte le texture (pelle, suolo, corteccia, fronde, cielo, ombra degli alberi).
 - `dinosaur.gd`: mesh con due livelli di dettaglio, con scheletro e andatura procedurale.
-- `benchmark.gd`: quattro scene fisse, tempi reali dei fotogrammi, dati del dispositivo.
+- `benchmark.gd`: cinque scene fisse, tempi reali dei fotogrammi, dati del dispositivo.
 - `ui.gd`, `text.gd`: schermate per TV e testi in due lingue.
 
 ## Catena di creazione dell'APK

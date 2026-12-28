@@ -77,6 +77,29 @@ func _run() -> void:
 	await _frames(3)
 	_check("Menu torna al menu", main.state == main.State.MENU)
 
+	# Risoluzione adattiva: scende se lento, non ritenta il livello bocciato, non esce dai limiti.
+	main._level = 2
+	main._ceiling = 6
+	main._window = 0.0
+	main._frames = 0
+	for i in 20:
+		main._adapt_lines(0.05)
+	for i in 20:
+		main._adapt_lines(0.05)
+	_check("risoluzione scende se lento", main._level == 1)
+	for i in 1200:
+		main._adapt_lines(0.01)
+	_check("livello lento non ritentato", main._level == 1)
+	for i in 400:
+		main._adapt_lines(0.05)
+	_check("risoluzione minima rispettata", main._level == 0)
+	main._level = 2
+	main._ceiling = 6
+	_check("lettura della RAM", bench.read_memory()[0] > 0)
+	var include := FileAccess.get_file_as_string("res://shaders/light.gdshaderinc")
+	var sun: Vector3 = main.world.TO_SUN
+	_check("sole uguale in gioco e shader", include.contains("TO_SUN = vec3(%.3f, %.3f, %.3f)" % [sun.x, sun.y, sun.z]))
+
 	# Misura interrotta e poi completa.
 	main.benchmark.warmup = 0.3
 	main.benchmark.duration = 1.2

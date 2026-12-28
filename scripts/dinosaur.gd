@@ -3,7 +3,8 @@ extends Node3D
 ## Tyrannosaurus rex generato da codice: una sola mesh con scheletro e andatura procedurale.
 ## Avanti = -Z, unita' in metri. Lunghezza circa 12 m, anca a circa 3,2 m.
 
-const LOD_DISTANCE := 26.0
+const LOD_DISTANCE := 18.0
+const SHADOW_DISTANCE := 40.0
 ## Metri coperti da una ripetizione della pelle.
 const TEXTURE_METERS := 1.5
 const WALK_SPEED := 2.2
@@ -32,6 +33,9 @@ static var _near: ArrayMesh
 static var _far: ArrayMesh
 
 var speed := 0.0
+var _near_material: ShaderMaterial
+var _far_material: ShaderMaterial
+var _shadow_material: ShaderMaterial
 var _phase := 0.0
 var _roar := 0.0
 var _time := randf() * 10.0
@@ -53,14 +57,28 @@ func _ready() -> void:
 		_skeleton.set_bone_rest(id, Transform3D(Basis.IDENTITY, origin))
 	_skeleton.reset_bone_poses()
 	if _near == null:
-		_near = _build_mesh(_ids, 26, 4)
+		_near = _build_mesh(_ids, 22, 3)
 		_far = _build_mesh(_ids, 10, 2)
 	var skin := _skeleton.create_skin_from_rest_transforms()
-	_add_body(_near, skin, 0.0, LOD_DISTANCE)
-	_add_body(_far, skin, LOD_DISTANCE, 0.0)
+	_near_material = _shaded(preload("res://shaders/skin.gdshader"))
+	_near_material.set_shader_parameter("relief", preload("res://textures/skin_normal.png"))
+	_far_material = _shaded(preload("res://shaders/solid.gdshader"))
+	_far_material.set_shader_parameter("use_shade", 1.0)
+	_shadow_material = ShaderMaterial.new()
+	_shadow_material.shader = preload("res://shaders/shadow.gdshader")
+	_add_body(_near, skin, 0.0, LOD_DISTANCE).set_surface_override_material(0, _near_material)
+	_add_body(_far, skin, LOD_DISTANCE, 0.0).set_surface_override_material(0, _far_material)
+	_add_body(_far, skin, 0.0, SHADOW_DISTANCE).material_override = _shadow_material
 
 
-func _add_body(mesh: ArrayMesh, skin: Skin, from: float, to: float) -> void:
+func _shaded(shader: Shader) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	material.set_shader_parameter("albedo", preload("res://textures/skin.png"))
+	return material
+
+
+func _add_body(mesh: ArrayMesh, skin: Skin, from: float, to: float) -> MeshInstance3D:
 	var body := MeshInstance3D.new()
 	body.mesh = mesh
 	body.skin = skin
@@ -68,6 +86,16 @@ func _add_body(mesh: ArrayMesh, skin: Skin, from: float, to: float) -> void:
 	body.visibility_range_end = to
 	_skeleton.add_child(body)
 	body.skeleton = NodePath("..")
+	return body
+
+
+## Appoggia l'animale al terreno: quota e piano servono alle ombre.
+func set_ground(world: World) -> void:
+	position.y = world.height(position.x, position.z)
+	_shadow_material.set_shader_parameter("plane", world.plane(position.x, position.z))
+	for material: ShaderMaterial in [_near_material, _far_material]:
+		material.set_shader_parameter("ground", position.y)
+		material.set_shader_parameter("shade", world.shade)
 
 
 func roar() -> void:
@@ -223,28 +251,11 @@ static func _build_mesh(ids: Dictionary, sides: int, steps: int) -> ArrayMesh:
 	skin.generate_normals()
 	skin.generate_tangents()
 	skin.index()
-	skin.set_material(_skin_material())
 	hard.generate_normals()
-	var gloss := StandardMaterial3D.new()
-	gloss.vertex_color_use_as_albedo = true
-	gloss.vertex_color_is_srgb = true
-	gloss.roughness = 0.22
-	gloss.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var gloss := ShaderMaterial.new()
+	gloss.shader = preload("res://shaders/solid.gdshader")
 	hard.set_material(gloss)
 	return hard.commit(skin.commit())
-
-
-static func _skin_material() -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.vertex_color_use_as_albedo = true
-	material.vertex_color_is_srgb = true
-	material.albedo_texture = preload("res://textures/skin.png")
-	material.normal_enabled = true
-	material.normal_texture = preload("res://textures/skin_normal.png")
-	material.normal_scale = 0.9
-	material.roughness = 0.62
-	material.metallic_specular = 0.35
-	return material
 
 
 ## Unisce gli anelli con curve morbide. box < 1 rende la sezione piu' squadrata;

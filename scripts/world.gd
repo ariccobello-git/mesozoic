@@ -6,20 +6,33 @@ const SIZE := 200.0
 const LIMIT := 85.0
 const CELLS := 72
 const CHUNKS := 8
-const TREE_LOD := 38.0
-const FERN_RANGE := 48.0
+const TREE_LOD := 26.0
+const FERN_RANGE := 40.0
 
-var sun: DirectionalLight3D
+const TO_SUN := Vector3(-0.739, 0.549, 0.390)
+const SHADE_PIXELS := 1024
+const STAMP_METERS := 24.0
+const SKY_RADIUS := 200.0
+
+var shade: ImageTexture
+var sky: MeshInstance3D
 var _noise := FastNoiseLite.new()
 var _plants: Node3D
+var _tree_near: ArrayMesh
+var _tree_far: ArrayMesh
+var _fern: ArrayMesh
+var _ground: ShaderMaterial
 
 
 func _ready() -> void:
 	_noise.seed = 66
 	_noise.frequency = 0.012
-	_add_light()
+	shade = ImageTexture.new()
+	_tree_near = _tree_mesh(9, 17, 5, 0.4)
+	_tree_far = _tree_mesh(5, 11, 4, 0.58)
+	_fern = _fern_mesh()
+	_add_sky()
 	_add_ground()
-	set_vegetation(900)
 
 
 func height(x: float, z: float) -> float:
@@ -28,8 +41,13 @@ func height(x: float, z: float) -> float:
 	return hill * smoothstep(6.0, 40.0, Vector2(x, z).length()) + rim
 
 
-func set_shadows(on: bool) -> void:
-	sun.shadow_enabled = on
+## Piano del terreno sotto un punto: normale e distanza dall'origine.
+func plane(x: float, z: float) -> Vector4:
+	var center := Vector3(x, height(x, z), z)
+	var along := Vector3(4.0, height(x + 2.0, z) - height(x - 2.0, z), 0.0)
+	var across := Vector3(0.0, height(x, z + 2.0) - height(x, z - 2.0), 4.0)
+	var normal := across.cross(along).normalized()
+	return Vector4(normal.x, normal.y, normal.z, normal.dot(center))
 
 
 func set_vegetation(count: int) -> void:
@@ -54,18 +72,67 @@ func set_vegetation(count: int) -> void:
 		if not group.has(cell):
 			group[cell] = []
 		group[cell].append(Transform3D(basis, p))
+	_paint_shade(trees, ferns)
 	# Un MultiMesh per settore: quelli fuori vista vengono scartati, quelli lontani semplificati.
-	var near := _tree_mesh(9, 17, 5, 0.4)
-	var far := _tree_mesh(5, 11, 4, 0.58)
-	var fern := _fern_mesh()
 	for cell: Vector2i in trees:
-		_add_group(trees[cell], near, 0.0, TREE_LOD, true)
-		_add_group(trees[cell], far, TREE_LOD, 0.0, false)
+		_add_group(trees[cell], _tree_near, 0.0, TREE_LOD)
+		_add_group(trees[cell], _tree_far, TREE_LOD, 0.0)
 	for cell: Vector2i in ferns:
-		_add_group(ferns[cell], fern, 0.0, FERN_RANGE, false)
+		_add_group(ferns[cell], _fern, 0.0, FERN_RANGE)
 
 
-func _add_group(spots: Array, mesh: Mesh, from: float, to: float, shadow: bool) -> void:
+## Il sole e' fermo: le ombre degli alberi si disegnano una volta sola in una mappa.
+func _paint_shade(trees: Dictionary, ferns: Dictionary) -> void:
+	var map := Image.create_empty(SHADE_PIXELS, SHADE_PIXELS, false, Image.FORMAT_RGBA8)
+	map.fill(Color.WHITE)
+	var per_meter := SHADE_PIXELS / SIZE
+	var source: Image = preload("res://textures/tree_shadow.png")
+	var turned := _turned_stamp(source)
+	var stamps := {}
+	for cell: Vector2i in trees:
+		for spot: Transform3D in trees[cell]:
+			var step := snappedf(spot.basis.get_scale().x, 0.1)
+			if not stamps.has(step):
+				var copy: Image = turned.duplicate()
+				var side := int(2.0 * STAMP_METERS * step * per_meter)
+				copy.resize(side, side, Image.INTERPOLATE_BILINEAR)
+				stamps[step] = copy
+			_stamp(map, stamps[step], spot.origin, per_meter)
+	var dot := Image.create_empty(12, 12, false, Image.FORMAT_RGBA8)
+	for y in 12:
+		for x in 12:
+			var edge := Vector2(x - 5.5, y - 5.5).length() / 6.0
+			dot.set_pixel(x, y, Color(0, 0, 0, 0.55 * smoothstep(1.0, 0.2, edge)))
+	for cell: Vector2i in ferns:
+		for spot: Transform3D in ferns[cell]:
+			_stamp(map, dot, spot.origin, per_meter)
+	map.convert(Image.FORMAT_R8)
+	map.generate_mipmaps()
+	shade.set_image(map)
+
+
+## Ruota l'ombra nella direzione opposta al sole; la base dell'albero finisce al centro.
+static func _turned_stamp(source: Image) -> Image:
+	var size := source.get_width()
+	var out := Image.create_empty(size * 2, size * 2, false, Image.FORMAT_RGBA8)
+	var away := -Vector2(TO_SUN.x, TO_SUN.z).normalized()
+	var side := Vector2(-away.y, away.x)
+	for y in size * 2:
+		for x in size * 2:
+			var p := Vector2(x - size, y - size)
+			var at := Vector2i(int(size * 0.5 + p.dot(side)), int(size - 1 - p.dot(away)))
+			if at.x >= 0 and at.y >= 0 and at.x < size and at.y < size:
+				out.set_pixel(x, y, source.get_pixelv(at))
+	return out
+
+
+static func _stamp(map: Image, stamp: Image, origin: Vector3, per_meter: float) -> void:
+	var half := stamp.get_width() / 2
+	var at := Vector2i(int((origin.x + SIZE * 0.5) * per_meter) - half, int((origin.z + SIZE * 0.5) * per_meter) - half)
+	map.blend_rect(stamp, Rect2i(0, 0, half * 2, half * 2), at)
+
+
+func _add_group(spots: Array, mesh: Mesh, from: float, to: float) -> void:
 	var center := Vector3.ZERO
 	for spot: Transform3D in spots:
 		center += spot.origin / spots.size()
@@ -80,45 +147,38 @@ func _add_group(spots: Array, mesh: Mesh, from: float, to: float, shadow: bool) 
 	node.position = center
 	node.visibility_range_begin = from
 	node.visibility_range_end = to
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_plants.add_child(node)
 
 
-func _add_light() -> void:
-	sun = DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-31, 142, 0)
-	sun.light_color = Color(1.0, 0.83, 0.62)
-	sun.light_energy = 2.6
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 42.0
-	sun.shadow_bias = 0.06
-	add_child(sun)
-	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color(0.2, 0.36, 0.52)
-	sky_material.sky_horizon_color = Color(0.72, 0.74, 0.7)
-	sky_material.ground_horizon_color = Color(0.72, 0.74, 0.7)
-	sky_material.ground_bottom_color = Color(0.2, 0.22, 0.17)
-	sky_material.sky_cover = preload("res://textures/clouds.png")
-	sky_material.sky_cover_modulate = Color(1, 0.97, 0.92, 0.8)
+func _add_sky() -> void:
 	var env := Environment.new()
-	env.background_mode = Environment.BG_SKY
-	env.sky = Sky.new()
-	env.sky.sky_material = sky_material
-	env.sky.radiance_size = Sky.RADIANCE_SIZE_64
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.5, 0.6, 0.62)
-	env.ambient_light_energy = 0.95
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.0
-	env.tonemap_white = 5.0
-	env.fog_enabled = true
-	env.fog_light_color = Color(0.62, 0.66, 0.62)
-	env.fog_density = 0.008
-	env.fog_sun_scatter = 0.25
-	env.fog_sky_affect = 0.0
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.715, 0.762, 0.769)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
 	var node := WorldEnvironment.new()
 	node.environment = env
 	add_child(node)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sides := 24
+	var rows := 8
+	for r in rows:
+		for s in sides:
+			for corner: Array in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
+				var k := float(r + corner[0]) / rows
+				var turn := TAU * float(s + corner[1]) / sides
+				var rise := k * PI * 0.5
+				st.set_uv(Vector2(float(s + corner[1]) / sides, 0.999 - k * 0.998))
+				st.add_vertex(Vector3(sin(turn) * cos(rise), sin(rise), cos(turn) * cos(rise)) * SKY_RADIUS)
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://shaders/sky.gdshader")
+	material.set_shader_parameter("panorama", preload("res://textures/sky.png"))
+	# Disegnato per ultimo: si pagano solo i pixel di cielo davvero visibili.
+	material.render_priority = 100
+	st.set_material(material)
+	sky = MeshInstance3D.new()
+	sky.mesh = st.commit()
+	add_child(sky)
 
 
 func _add_ground() -> void:
@@ -139,38 +199,27 @@ func _add_ground() -> void:
 			for index in [a, a + 1, a + CELLS + 1, a + 1, a + CELLS + 2, a + CELLS + 1]:
 				st.add_index(index)
 	st.generate_normals()
-	st.generate_tangents()
-	st.set_material(_material(preload("res://textures/ground.png"), preload("res://textures/ground_normal.png")))
+	_ground = ShaderMaterial.new()
+	_ground.shader = preload("res://shaders/ground.gdshader")
+	_ground.set_shader_parameter("albedo", preload("res://textures/ground.png"))
+	_ground.set_shader_parameter("shade", shade)
+	st.set_material(_ground)
 	var ground := MeshInstance3D.new()
 	ground.mesh = st.commit()
-	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ground)
 
 
-static func _material(albedo: Texture2D, normal: Texture2D) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_texture = albedo
-	material.vertex_color_use_as_albedo = true
-	material.vertex_color_is_srgb = true
-	material.roughness = 1.0
-	material.metallic_specular = 0.2
-	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	if normal != null:
-		material.normal_enabled = true
-		material.normal_texture = normal
-	return material
-
-
-static func _leaf_material(albedo: Texture2D) -> StandardMaterial3D:
-	var material := _material(albedo, null)
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	material.alpha_scissor_threshold = 0.35
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+func _leaf_material(albedo: Texture2D, use_shade: float) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://shaders/plant.gdshader")
+	material.set_shader_parameter("albedo", albedo)
+	material.set_shader_parameter("shade", shade)
+	material.set_shader_parameter("use_shade", use_shade)
 	return material
 
 
 ## Conifera alta circa 15 m: tronco con corteccia e rami a palchi, in stile araucaria.
-static func _tree_mesh(sides: int, tiers: int, per_tier: int, width: float) -> ArrayMesh:
+func _tree_mesh(sides: int, tiers: int, per_tier: int, width: float) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9
 	var trunk := SurfaceTool.new()
@@ -187,9 +236,11 @@ static func _tree_mesh(sides: int, tiers: int, per_tier: int, width: float) -> A
 				trunk.set_color(Color.WHITE)
 				trunk.add_vertex(Vector3(cos(angle) * radius + sin(ring[0] * 0.5) * 0.12, ring[0], sin(angle) * radius))
 	trunk.generate_normals()
-	trunk.generate_tangents()
 	trunk.index()
-	trunk.set_material(_material(preload("res://textures/bark.png"), preload("res://textures/bark_normal.png")))
+	var bark := ShaderMaterial.new()
+	bark.shader = preload("res://shaders/solid.gdshader")
+	bark.set_shader_parameter("albedo", preload("res://textures/bark.png"))
+	trunk.set_material(bark)
 	var leaves := SurfaceTool.new()
 	leaves.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for tier in tiers:
@@ -200,11 +251,11 @@ static func _tree_mesh(sides: int, tiers: int, per_tier: int, width: float) -> A
 			var turn := TAU * (i + rng.randf() * 0.6) / per_tier + tier * 2.4
 			var reach := length * rng.randf_range(0.8, 1.15)
 			_frond(leaves, Vector3(0, y + rng.randf_range(-0.25, 0.25), 0), turn, reach, reach * width, lerpf(-0.12, 0.75, k), 0.75, 2, Vector3(0, y - 1.5, 0))
-	leaves.set_material(_leaf_material(preload("res://textures/branch.png")))
+	leaves.set_material(_leaf_material(preload("res://textures/branch.png"), 0.0))
 	return leaves.commit(trunk.commit())
 
 
-static func _fern_mesh() -> ArrayMesh:
+func _fern_mesh() -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 21
 	var st := SurfaceTool.new()
@@ -212,7 +263,7 @@ static func _fern_mesh() -> ArrayMesh:
 	for i in 11:
 		var reach := rng.randf_range(1.15, 1.8)
 		_frond(st, Vector3(0, 0.05, 0), TAU * (i + rng.randf() * 0.5) / 11.0, reach, reach * 0.2, rng.randf_range(0.75, 1.15), 1.5, 4, Vector3(0, -0.7, 0))
-	st.set_material(_leaf_material(preload("res://textures/fern.png")))
+	st.set_material(_leaf_material(preload("res://textures/fern.png"), 1.0))
 	return st.commit()
 
 

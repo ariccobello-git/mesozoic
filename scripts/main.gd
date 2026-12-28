@@ -5,6 +5,11 @@ enum State { MENU, PLAY, MEASURE, RESULTS }
 
 const REPORT_PATH := "user://report.json"
 const DEADZONE := 0.2
+const PLANTS := 1600
+## Righe di resa 3D: il gioco sceglie da solo la piu' alta che resta fluida.
+const LINES := [432, 480, 540, 600, 720, 900, 1080]
+const SLOW_MS := 36.0
+const FAST_MS := 24.0
 
 var state := State.MENU
 var world: World
@@ -18,6 +23,11 @@ var _pitch := -0.16
 var _orbit := 0.0
 var _last_input := ""
 var _hud_clock := 0.0
+var _plant_count := -1
+var _level := 2
+var _ceiling := LINES.size() - 1
+var _frames := 0
+var _window := 0.0
 
 
 func _ready() -> void:
@@ -61,16 +71,18 @@ func _process(delta: float) -> void:
 		State.PLAY:
 			_drive_player(delta)
 			_follow_camera(delta)
+			_adapt_lines(delta)
 			_hud_clock -= delta
 			if _hud_clock <= 0.0:
 				_hud_clock = 0.25
-				var pads := Input.get_connected_joypads()
-				ui.update_hud(roundi(Engine.get_frames_per_second()), "" if pads.is_empty() else Input.get_joy_name(pads[0]), _last_input)
+				var pads := Benchmark.real_pads()
+				ui.update_hud(roundi(Engine.get_frames_per_second()), LINES[_level], ", ".join(pads), _last_input)
 		State.MEASURE:
 			_orbit += delta * 0.35
 			_orbit_camera(13.0, 5.5, Vector3.ZERO)
 	for i in _herd.size():
 		_wander(_herd[i], i, delta)
+	world.sky.position = _camera.position
 
 
 # --- Passaggi di stato ------------------------------------------------------
@@ -96,7 +108,7 @@ func _go_back() -> void:
 
 func _enter_menu() -> void:
 	state = State.MENU
-	_apply_step({"lines": 1080, "herd": 0, "plants": 1600, "shadows": true})
+	_apply_step({"lines": 720, "herd": 0, "plants": PLANTS})
 	player.rotation.y = 0.0
 	# Inquadratura fissa con l'animale nella parte destra, libera dal pannello.
 	_camera.position = Vector3(-7.5, 2.4, -10.0)
@@ -106,7 +118,7 @@ func _enter_menu() -> void:
 
 func _enter_play() -> void:
 	state = State.PLAY
-	_apply_step({"lines": 1080, "herd": 3, "plants": 1600, "shadows": true})
+	_apply_step({"lines": LINES[_level], "herd": 5, "plants": PLANTS})
 	_yaw = 0.0
 	_pitch = -0.16
 	_last_input = ""
@@ -131,12 +143,13 @@ func _on_measured(report: Dictionary) -> void:
 
 
 func _apply_step(step: Dictionary) -> void:
-	var lines := float(DisplayServer.window_get_size().y)
-	get_viewport().scaling_3d_scale = clampf(step["lines"] / maxf(lines, 1.0), 0.25, 1.0)
-	world.set_shadows(step["shadows"])
-	world.set_vegetation(step["plants"])
+	_set_lines(step["lines"])
+	if step["plants"] != _plant_count:
+		_plant_count = step["plants"]
+		world.set_vegetation(_plant_count)
 	player.position = Vector3.ZERO
 	player.speed = 0.0
+	player.set_ground(world)
 	for animal in _herd:
 		animal.free()
 	_herd.clear()
@@ -148,6 +161,29 @@ func _apply_step(step: Dictionary) -> void:
 		animal.rotation.y = -angle
 		animal.scale = Vector3.ONE * (0.55 + 0.15 * (i % 4))
 		_herd.append(animal)
+
+
+func _set_lines(lines: int) -> void:
+	get_viewport().scaling_3d_scale = clampf(lines / maxf(DisplayServer.window_get_size().y, 1.0), 0.25, 1.0)
+
+
+## Ogni 2 secondi alza o abbassa la risoluzione 3D. Un livello risultato lento non viene ritentato.
+func _adapt_lines(delta: float) -> void:
+	_frames += 1
+	_window += delta
+	if _window < 2.0:
+		return
+	var ms := 1000.0 * _window / _frames
+	_window = 0.0
+	_frames = 0
+	if ms > SLOW_MS and _level > 0:
+		_ceiling = _level - 1
+		_level -= 1
+	elif ms < FAST_MS and _level < _ceiling:
+		_level += 1
+	else:
+		return
+	_set_lines(LINES[_level])
 
 
 # --- Movimento e telecamera -------------------------------------------------
@@ -182,7 +218,8 @@ func _wander(animal: Dinosaur, index: int, delta: float) -> void:
 func _advance(animal: Dinosaur, delta: float) -> void:
 	var step := -animal.basis.z.normalized() * animal.speed * delta
 	var flat := (Vector2(animal.position.x, animal.position.z) + Vector2(step.x, step.z)).limit_length(World.LIMIT)
-	animal.position = Vector3(flat.x, world.height(flat.x, flat.y), flat.y)
+	animal.position = Vector3(flat.x, 0.0, flat.y)
+	animal.set_ground(world)
 
 
 func _follow_camera(delta: float) -> void:

@@ -1,6 +1,6 @@
 # Mesozoic
 
-Survival 3D in cui si vive come un animale preistorico, pensato per Xiaomi TV Stick 4K con controller Bluetooth. La versione 0.2.0 è una prova tecnica: un T. rex controllabile, una foresta realistica e un misuratore di prestazioni.
+Survival 3D in cui si vive come un animale preistorico, pensato per Xiaomi TV Stick 4K con controller Bluetooth. La versione 0.3.0 è una prova tecnica: un T. rex controllabile, una foresta realistica e un misuratore di prestazioni.
 
 ## Avvio sul PC
 Aprire la cartella con Godot 4.8 e premere F5.

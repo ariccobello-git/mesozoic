@@ -11,6 +11,9 @@ from PIL import Image, ImageDraw, ImageFilter
 
 OUT = Path(__file__).resolve().parent.parent / "textures"
 rng = np.random.default_rng(66)
+# Devono coincidere con shaders/light.gdshaderinc
+TO_SUN = (-0.739, 0.549, 0.390)
+HAZE_SRGB = [0.715, 0.762, 0.769]
 
 
 def noise(size, beta, low=1, stretch=(1.0, 1.0)):
@@ -119,8 +122,10 @@ def ground():
     moss = smooth(0.56, 0.74, noise(size, 1.7) + (noise(size, 0.8, 12) - 0.5) * 0.35)
     fuzz = noise(size, 0.35, 40)
     rgb = mix(rgb, mix([0.1, 0.12, 0.045], [0.31, 0.33, 0.15], fuzz), moss * 0.85)
-    save_rgb("ground", rgb)
-    save_normal("ground_normal", height * (1 - moss) + (fuzz * 0.35 + 0.5) * moss, 2.4)
+    # Il sole e' fermo: il rilievo del suolo si puo' dipingere direttamente nel colore.
+    relief = height * (1 - moss) + (fuzz * 0.35 + 0.5) * moss
+    slope = (relief - np.roll(relief, (3, -3), (0, 1))) * 1.5
+    save_rgb("ground", rgb * (1.25 + np.clip(slope, -0.7, 0.9))[..., None])
 
 
 def bark():
@@ -128,11 +133,9 @@ def bark():
     plates, tone = cells(size, 9, 3, 0.16)
     fissure = smooth(0.0, 0.3, plates)
     fiber = noise(size, 0.9, 4, (1.0, 0.22))
-    height = fissure * 0.8 + fiber * 0.4
     rgb = mix([0.09, 0.065, 0.05], [0.4, 0.31, 0.24], np.clip(fissure * 0.62 + fiber * 0.4 + tone * 0.12 - 0.08, 0, 1))
     rgb = mix(rgb, [0.33, 0.36, 0.25], smooth(0.62, 0.85, noise(size, 1.5)) * 0.4)
     save_rgb("bark", rgb)
-    save_normal("bark_normal", height, 2.6)
 
 
 def save_card(name, image, size):
@@ -211,13 +214,45 @@ def branch():
     save_card("branch", image, (256, 512))
 
 
-def clouds():
-    size = 512
-    shape = noise(size, 1.75, 2, (1.0, 2.2))
-    cover = smooth(0.52, 0.9, shape) * 0.75
-    light = 0.86 + 0.14 * noise(size, 1.4, 3)
-    save = np.dstack([light, light * 0.96, light * 0.9, cover])
-    Image.fromarray((np.clip(save, 0, 1) * 255).astype(np.uint8), "RGBA").save(OUT / "clouds.png")
+def sky():
+    """Mezza volta celeste: orizzonte in basso, zenit in alto, alone attorno al sole."""
+    w, h = 1024, 512
+    v, u = np.mgrid[0:h, 0:w].astype(np.float32)
+    height = np.sin((1 - v / (h - 1)) * math.pi / 2)
+    turn = (u / w) * math.tau
+    flat = np.sqrt(np.maximum(1 - height**2, 0))
+    toward = np.sin(turn) * flat * TO_SUN[0] + height * TO_SUN[1] + np.cos(turn) * flat * TO_SUN[2]
+    rgb = mix(HAZE_SRGB, [0.24, 0.43, 0.66], smooth(0.02, 0.75, height) ** 0.75)
+    shape = noise(w, 1.75, 2, (1.0, 2.0))[:h * 2:2][:h]
+    cover = smooth(0.5, 0.88, shape) * smooth(0.06, 0.3, height) * 0.8
+    lit = 0.8 + 0.2 * noise(w, 1.4, 3)[:h] + 0.12 * np.clip(toward, 0, 1)
+    rgb = mix(rgb, [0.98, 0.95, 0.9], cover) * (1 - cover[..., None] * (1 - lit[..., None]))
+    glow = np.clip(toward, 0, 1)
+    rgb = rgb + np.asarray([1.0, 0.86, 0.6]) * (0.3 * glow**10 + 0.9 * glow**400)[..., None]
+    save_rgb("sky", rgb)
+
+
+def shadow_stamp():
+    """Ombra di un albero alto 15 m, con la base al centro del bordo inferiore (24 m per lato)."""
+    size = 480
+    image = Image.new("L", (size, size))
+    draw = ImageDraw.Draw(image)
+    scale = size / 24
+    reach = math.hypot(TO_SUN[0], TO_SUN[2]) / TO_SUN[1]
+    draw.line([(size / 2, size), (size / 2, size - 15 * reach * scale)], fill=230, width=int(0.6 * scale))
+    for i in range(230):
+        k = rng.random()
+        y = 4.2 + 10.4 * k
+        length = (3.9 - 3.0 * k**1.3) * rng.uniform(0.6, 1.05)
+        angle = rng.random() * math.tau
+        x0, y0 = size / 2, size - y * reach * scale
+        x1, y1 = x0 + math.cos(angle) * length * scale, y0 + math.sin(angle) * length * scale
+        px, py = -math.sin(angle) * length * 0.13 * scale, math.cos(angle) * length * 0.13 * scale
+        mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+        draw.polygon([(x0, y0), (mx + px, my + py), (x1, y1), (mx - px, my - py)], fill=215)
+    alpha = image.filter(ImageFilter.GaussianBlur(3)).resize((120, 120), Image.LANCZOS)
+    black = Image.new("L", alpha.size, 0)
+    Image.merge("RGBA", (black, black, black, alpha)).save(OUT / "tree_shadow.png")
 
 
 IMPORT = """[remap]
@@ -233,17 +268,34 @@ source_file="res://textures/{name}.png"
 
 compress/mode={mode}
 compress/normal_map={normal}
-mipmaps/generate=true
+mipmaps/generate={mips}
 detect_3d/compress_to=0
+"""
+
+# Letta come immagine, perche' il gioco la compone nella mappa delle ombre.
+IMAGE_IMPORT = """[remap]
+
+importer="image"
+type="Image"
+
+[deps]
+
+source_file="res://textures/tree_shadow.png"
+
+[params]
+
 """
 
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    for make in (skin, ground, bark, fern, branch, clouds):
+    for make in (skin, ground, bark, fern, branch, sky, shadow_stamp):
         make()
     for path in OUT.glob("*.png"):
+        if path.stem == "tree_shadow":
+            Path(f"{path}.import").write_text(IMAGE_IMPORT)
+            continue
         settings = Path(f"{path}.import")
         if not settings.exists():
             normal = 1 if path.stem.endswith("_normal") else 2
-            settings.write_text(IMPORT.format(name=path.stem, mode=0 if path.stem == "clouds" else 2, normal=normal))
+            settings.write_text(IMPORT.format(name=path.stem, mode=0 if path.stem == "sky" else 2, normal=normal, mips=str(path.stem != "sky").lower()))

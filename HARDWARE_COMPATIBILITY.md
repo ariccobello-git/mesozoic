@@ -1,6 +1,6 @@
 # Compatibilità hardware
 
-Il modello dell'utente non è ancora noto. Esistono due generazioni.
+La Stick dell'utente è di **prima generazione** (MiTV-AYFR0), identificata dalla prova del 2026-12-28. Esistono due generazioni.
 
 | | Prima generazione | Seconda generazione |
 |---|---|---|
@@ -18,7 +18,18 @@ Xiaomi dichiara per la seconda generazione +80% di CPU e +150% di GPU.
 Le recensioni riportano il supporto ai gamepad Bluetooth. Xiaomi non garantisce la compatibilità con ogni marca. Il controller Xbox dell'utente è da verificare.
 
 ## Misure sul dispositivo
-Nessuna.
+Stick dell'utente, 2026-12-28, versione 0.2.0 (foto della schermata Risultati). Mali-G31, OpenGL ES 3.2, Android 11, 32 bit, video 1920x1080 a 60 Hz, 1527 MB liberi.
+
+| Scena 0.2.0 | FPS medi | 1% peggiore |
+|---|---|---|
+| 1080p, un animale | 4,8 | 4,5 |
+| 1080p, 12 animali, foresta | 3,2 | 3,1 |
+| 1080p, foresta con ombre | 2,8 | 2,7 |
+| 720p, foresta con ombre | 5,6 | 5,4 |
+| 540p, foresta senza ombre | 8,9 | 5,3 |
+
+Confronto tra le due righe con ombre: circa 155 ns per pixel più 36 ms fissi per fotogramma. Il limite è il costo per pixel.
+Il controller Xbox non era collegato: resta da provare.
 
 ## Fonti
 - Xiaomi, prima generazione: https://www.mi.com/it/product/xiaomi-tv-stick-4k/specs/

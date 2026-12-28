@@ -13,7 +13,7 @@ const STRINGS := {
 	"hud_controls": [
 		"Levetta sinistra o frecce: muovi    Levetta destra: guarda    RT: corri    A oppure OK: ruggisci    Menu oppure Indietro: esci",
 		"Left stick or arrows: move    Right stick: look    RT: run    A or OK: roar    Menu or Back: exit"],
-	"fps": ["%d FPS", "%d FPS"],
+	"fps": ["%d FPS a %dp", "%d FPS at %dp"],
 	"no_pad": ["Nessun controller collegato", "No controller connected"],
 	"pad": ["Controller: %s", "Controller: %s"],
 	"last_input": ["Ultimo comando: %s", "Last input: %s"],
@@ -24,11 +24,11 @@ const STRINGS := {
 	"col_test": ["Scena", "Scene"],
 	"col_avg": ["FPS medi", "Average FPS"],
 	"col_low": ["1% peggiore", "Worst 1%"],
-	"t_base": ["1080p, un animale, poca vegetazione", "1080p, one animal, sparse plants"],
-	"t_forest": ["1080p, 12 animali, foresta", "1080p, 12 animals, forest"],
-	"t_shadow": ["1080p, foresta con ombre", "1080p, forest with shadows"],
-	"t_540": ["540p, foresta senza ombre", "540p, forest without shadows"],
-	"t_720": ["720p, foresta con ombre", "720p, forest with shadows"],
+	"t_540": ["540p, foresta e 6 animali", "540p, forest and 6 animals"],
+	"t_720": ["720p, foresta e 6 animali", "720p, forest and 6 animals"],
+	"t_1080": ["1080p, foresta e 6 animali", "1080p, forest and 6 animals"],
+	"t_alone": ["720p, foresta e 1 animale", "720p, forest and 1 animal"],
+	"t_bare": ["720p, 6 animali senza piante", "720p, 6 animals, no plants"],
 }
 
 

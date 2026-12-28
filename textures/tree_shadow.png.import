@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://pc44254dwf8u"
+path="res://.godot/imported/tree_shadow.png-c669fe7b1a1ce4897128d34300a5abb4.image"
+
+[deps]
+
+source_file="res://textures/tree_shadow.png"
+dest_files=["res://.godot/imported/tree_shadow.png-c669fe7b1a1ce4897128d34300a5abb4.image"]
+
+[params]
+

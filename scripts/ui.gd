@@ -45,8 +45,8 @@ func show_hud() -> void:
 	_footer(Text.t("hud_controls"))
 
 
-func update_hud(fps: int, pad: String, last_input: String) -> void:
-	_fps.text = Text.t("fps") % fps
+func update_hud(fps: int, lines: int, pad: String, last_input: String) -> void:
+	_fps.text = Text.t("fps") % [fps, lines]
 	_pad.text = Text.t("no_pad") if pad == "" else Text.t("pad") % pad
 	_input.text = Text.t("last_input") % last_input
 	_input.get_parent().visible = last_input != ""
@@ -90,7 +90,7 @@ func show_results(report: Dictionary) -> void:
 static func describe(report: Dictionary) -> PackedStringArray:
 	return PackedStringArray([
 		"%s, %s, %s" % [report["model"], report["system"], report["arch"]],
-		"CPU %s" % report["cpu"],
+		"CPU x%d" % report["cores"],
 		"GPU %s, %s" % [report["gpu"], report["gl"]],
 		"RAM %d MB (%d MB free), storage %d MB free" % [report["ram_mb"][0], report["ram_mb"][1], report["storage_mb"]],
 		"Video %s" % report["window"],

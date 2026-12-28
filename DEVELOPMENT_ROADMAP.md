@@ -2,8 +2,8 @@
 
 | Fase | Stato |
 |---|---|
-| 0 Fattibilità | Analisi completata; manca la prova sulla Stick |
-| 1 Prototipo tecnico | Testato nell'ambiente di sviluppo, non sul dispositivo |
+| 0 Fattibilità | Hardware identificato; manca la prova del controller |
+| 1 Prototipo tecnico | 0.2.0 avviata sulla Stick ma troppo lenta; 0.3.0 da provare |
 | 2 Mondo Mesozoico giocabile | Progettata |
 | 3 Ecosistema | Progettata |
 | 4 Oceano preistorico | Progettata |
@@ -12,8 +12,4 @@
 | 7 Completamento | Progettata |
 
 ## Regola per passare alla Fase 2
-Con i risultati della Stick si sceglie il livello grafico:
-- **Foresta con ombre a 1080p almeno a 30 FPS medi:** grafica attuale confermata, con margine da usare per i dettagli.
-- **Almeno 30 FPS solo a 720p:** 720p diventa lo standard.
-- **Almeno 30 FPS solo a 540p senza ombre:** ombre precalcolate, meno animali e meno piante.
-- **Sotto 30 FPS anche a 540p:** si rivede il progetto prima di aggiungere contenuti.
+La 0.2.0 sulla Stick ha dato da 3 a 9 FPS: grafica rifatta nella 0.3.0. Si passa alla Fase 2 quando "Gioca" resta ad almeno 30 FPS a 540p o più. Le righe "1 animale" e "senza piante" della misura dicono dove intervenire se non basta.

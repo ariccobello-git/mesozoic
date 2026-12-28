@@ -7,11 +7,11 @@ signal finished(report: Dictionary)
 
 ## righe = altezza di resa 3D
 const STEPS := [
-	{"key": "t_base", "lines": 1080, "herd": 0, "plants": 300, "shadows": false},
-	{"key": "t_forest", "lines": 1080, "herd": 11, "plants": 1600, "shadows": false},
-	{"key": "t_shadow", "lines": 1080, "herd": 11, "plants": 1600, "shadows": true},
-	{"key": "t_720", "lines": 720, "herd": 11, "plants": 1600, "shadows": true},
-	{"key": "t_540", "lines": 540, "herd": 11, "plants": 1600, "shadows": false},
+	{"key": "t_540", "lines": 540, "herd": 5, "plants": 1600},
+	{"key": "t_720", "lines": 720, "herd": 5, "plants": 1600},
+	{"key": "t_1080", "lines": 1080, "herd": 5, "plants": 1600},
+	{"key": "t_alone", "lines": 720, "herd": 0, "plants": 1600},
+	{"key": "t_bare", "lines": 720, "herd": 5, "plants": 0},
 ]
 
 var warmup := 3.0
@@ -81,23 +81,45 @@ static func summarize(frames: PackedFloat32Array) -> Dictionary:
 
 
 func _report() -> Dictionary:
-	var memory := OS.get_memory_info()
 	var window := DisplayServer.window_get_size()
 	var storage := DirAccess.open("user://").get_space_left()
-	var pads := PackedStringArray()
-	for id in Input.get_connected_joypads():
-		pads.append(Input.get_joy_name(id))
 	return {
 		"version": ProjectSettings.get_setting("application/config/version"),
 		"results": _results.duplicate(true),
 		"model": OS.get_model_name(),
 		"system": "%s %s" % [OS.get_distribution_name(), OS.get_version()],
 		"arch": Engine.get_architecture_name(),
-		"cpu": "%s x%d" % [OS.get_processor_name(), OS.get_processor_count()],
+		"cores": OS.get_processor_count(),
 		"gpu": RenderingServer.get_video_adapter_name(),
 		"gl": RenderingServer.get_video_adapter_api_version(),
-		"ram_mb": [memory["physical"] / 1048576, memory["available"] / 1048576],
+		"ram_mb": read_memory(),
 		"storage_mb": storage / 1048576,
 		"window": "%dx%d @ %d Hz" % [window.x, window.y, maxi(0, roundi(DisplayServer.screen_get_refresh_rate()))],
-		"pads": ", ".join(pads),
+		"pads": ", ".join(real_pads()),
 	}
+
+
+## RAM totale e disponibile in MB. Su Android OS.get_memory_info() non restituisce valori.
+static func read_memory() -> Array[int]:
+	var out: Array[int] = [0, 0]
+	var file := FileAccess.open("/proc/meminfo", FileAccess.READ)
+	if file == null:
+		return out
+	for i in 5:
+		var parts := file.get_line().split(" ", false)
+		if parts.size() >= 2:
+			if parts[0] == "MemTotal:":
+				out[0] = parts[1].to_int() / 1024
+			elif parts[0] == "MemAvailable:":
+				out[1] = parts[1].to_int() / 1024
+	return out
+
+
+## Controller veri: la Stick espone anche dispositivi virtuali come "virtual-search".
+static func real_pads() -> PackedStringArray:
+	var out := PackedStringArray()
+	for id in Input.get_connected_joypads():
+		var title := Input.get_joy_name(id)
+		if not title.to_lower().begins_with("virtual"):
+			out.append(title)
+	return out
