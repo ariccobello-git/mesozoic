@@ -29,6 +29,16 @@ Stick dell'utente, 2026-12-28, versione 0.2.0 (foto della schermata Risultati). 
 | 540p, foresta senza ombre | 8,9 | 5,3 |
 
 Confronto tra le due righe con ombre: circa 155 ns per pixel più 36 ms fissi per fotogramma. Il limite è il costo per pixel.
+
+| Scena 0.3.0 | FPS medi | 1% peggiore |
+|---|---|---|
+| 540p, foresta e animali | 33,5 | 23,5 |
+| 720p, foresta e animali | 29,3 | 19,6 |
+| 1080p, foresta e animali | 27,7 | 23,2 |
+| 720p, un animale | 30,0 | 20,3 |
+| 720p, senza piante | 38,3 | 27,6 |
+
+Il costo per pixel è ora piccolo (circa 4 ns). Pesano 26-28 ms fissi per fotogramma, di cui circa 8 per le piante. Abbassare la risoluzione aiuta poco: per questo la 0.4.0 parte da 1080p.
 Il controller Xbox non era collegato: resta da provare.
 
 ## Fonti

@@ -7,11 +7,11 @@ signal finished(report: Dictionary)
 
 ## righe = altezza di resa 3D
 const STEPS := [
-	{"key": "t_540", "lines": 540, "herd": 5, "plants": 1600},
-	{"key": "t_720", "lines": 720, "herd": 5, "plants": 1600},
-	{"key": "t_1080", "lines": 1080, "herd": 5, "plants": 1600},
-	{"key": "t_alone", "lines": 720, "herd": 0, "plants": 1600},
-	{"key": "t_bare", "lines": 720, "herd": 5, "plants": 0},
+	{"key": "t_1080", "lines": 1080, "herd": 6, "plants": 1600},
+	{"key": "t_720", "lines": 720, "herd": 6, "plants": 1600},
+	{"key": "t_540", "lines": 540, "herd": 6, "plants": 1600},
+	{"key": "t_alone", "lines": 1080, "herd": 0, "plants": 1600},
+	{"key": "t_bare", "lines": 1080, "herd": 6, "plants": 0},
 ]
 
 var warmup := 3.0
@@ -20,17 +20,20 @@ var apply_step: Callable
 var _index := -1
 var _elapsed := 0.0
 var _last_usec := 0
+var _cpu := 0.0
 var _frames := PackedFloat32Array()
 var _results: Array[Dictionary] = []
 
 
 func start() -> void:
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	_results.clear()
 	_next()
 
 
 func stop() -> void:
 	_index = -1
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), false)
 
 
 func is_running() -> bool:
@@ -40,13 +43,14 @@ func is_running() -> bool:
 func _next() -> void:
 	_index += 1
 	if _index >= STEPS.size():
-		_index = -1
+		stop()
 		finished.emit(_report())
 		return
 	apply_step.call(STEPS[_index])
 	step_started.emit(_index + 1, STEPS.size(), STEPS[_index]["key"])
 	_elapsed = 0.0
 	_frames.clear()
+	_cpu = 0.0
 	_last_usec = Time.get_ticks_usec()
 
 
@@ -59,11 +63,19 @@ func _process(_delta: float) -> void:
 	_elapsed += ms / 1000.0
 	if _elapsed > warmup:
 		_frames.append(ms)
+		_cpu += _cpu_ms()
 	if _elapsed >= warmup + duration and not _frames.is_empty():
 		var stats := summarize(_frames)
+		stats["cpu"] = _cpu / _frames.size()
 		stats["key"] = STEPS[_index]["key"]
 		_results.append(stats)
 		_next()
+
+
+## Millisecondi di processore per fotogramma: script piu' preparazione del disegno.
+func _cpu_ms() -> float:
+	return Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0 + RenderingServer.get_frame_setup_time_cpu() \
+		+ RenderingServer.viewport_get_measured_render_time_cpu(get_viewport().get_viewport_rid())
 
 
 ## FPS medi e FPS calcolati sull'1% dei fotogrammi piu' lenti.
@@ -92,27 +104,10 @@ func _report() -> Dictionary:
 		"cores": OS.get_processor_count(),
 		"gpu": RenderingServer.get_video_adapter_name(),
 		"gl": RenderingServer.get_video_adapter_api_version(),
-		"ram_mb": read_memory(),
 		"storage_mb": storage / 1048576,
 		"window": "%dx%d @ %d Hz" % [window.x, window.y, maxi(0, roundi(DisplayServer.screen_get_refresh_rate()))],
 		"pads": ", ".join(real_pads()),
 	}
-
-
-## RAM totale e disponibile in MB. Su Android OS.get_memory_info() non restituisce valori.
-static func read_memory() -> Array[int]:
-	var out: Array[int] = [0, 0]
-	var file := FileAccess.open("/proc/meminfo", FileAccess.READ)
-	if file == null:
-		return out
-	for i in 5:
-		var parts := file.get_line().split(" ", false)
-		if parts.size() >= 2:
-			if parts[0] == "MemTotal:":
-				out[0] = parts[1].to_int() / 1024
-			elif parts[0] == "MemAvailable:":
-				out[1] = parts[1].to_int() / 1024
-	return out
 
 
 ## Controller veri: la Stick espone anche dispositivi virtuali come "virtual-search".

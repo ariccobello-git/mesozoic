@@ -1,5 +1,14 @@
 # Modifiche
 
+## 0.4.0 (2026-12-28)
+- Prima fetta giocabile: salute, energia, cibo e acqua; caccia, morso, pasto, bevuta, morte.
+- Branco di sei Edmontosaurus che pascola, beve, si allarma e fugge.
+- Lago, e fiuto che indica acqua e prede.
+- Tronchi, animali e carcasse solidi; gli alberi giovani si abbattono correndo.
+- Salvataggio automatico, con Continua e Nuova partita.
+- Si parte da 1080p e si scende solo se serve; limite a 30 FPS per un movimento regolare.
+- Foglie nascoste tra telecamera e animale; tempo di calcolo della CPU nella misura; tolta la RAM, che Android non fornisce.
+
 ## 0.3.0 (2026-12-28)
 - Grafica riscritta per la GPU della Stick: luce sui vertici, ombre precalcolate, cielo dipinto.
 - Risoluzione 3D automatica da 432p a 1080p, mostrata accanto agli FPS.

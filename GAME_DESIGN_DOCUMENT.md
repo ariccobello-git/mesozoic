@@ -9,7 +9,13 @@ La visione completa (specie, sistemi, quattro mondi, modalità) è nel brief del
 - **Multiplayer:** rinviato, come da brief. La Stick non è adatta a fare da server.
 
 ## Prima fetta giocabile (Fase 2)
-Un T. rex, una zona con acqua e prede, fame, sete, salute, stamina e salvataggio.
+Un T. rex, una zona con un lago e un branco di sei Edmontosaurus, preda documentata del T. rex.
+- **Bisogni:** cibo per circa 14 minuti e acqua per circa 9; quando uno finisce la salute cala fino alla morte.
+- **Caccia:** le prede notano meno chi si avvicina piano; corsa e ruggito le mettono in fuga. Lo scatto è breve per entrambi.
+- **Fiuto:** sostituisce la mappa, indica direzione e distanza di acqua e prede.
+- **Alberi:** quelli giovani cadono se urtati in corsa, a costo di velocità ed energia; i grandi fermano.
+- **Comandi:** levetta o frecce, RT o doppio tocco in avanti per correre, X morso, A azione, Y ruggito, Menu o Indietro per salvare e uscire. Con il solo telecomando OK sceglie l'azione adatta.
+- **Conferme:** solo per Nuova partita, che cancella un salvataggio.
 
 ## Note paleontologiche
 Il T. rex ha due dita per mano, schiena orizzontale e coda sollevata, come indicano i fossili. Le labbra che coprono i denti a bocca chiusa sono un'ipotesi sostenuta da studi recenti ma discussa. Niente prati: le graminacee compaiono solo verso la fine del Cretaceo. Colori e strisce sono una scelta di gioco.

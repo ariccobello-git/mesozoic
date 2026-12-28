@@ -10,14 +10,15 @@
 ## Grafica per Mali-G31 (dalla 0.3.0)
 - Shader propri in `shaders/`: luce e foschia sui vertici, rilievo per pixel solo sugli animali vicini. I materiali standard di Godot costavano da 3 a 9 FPS sulla Stick.
 - Sole fermo: ombre degli alberi disegnate una volta in una mappa, che scurisce suolo, felci e animali. L'ombra degli animali è il corpo schiacciato sul terreno.
-- Cielo come immagine su una cupola. La risoluzione 3D varia da 432p a 1080p secondo i tempi misurati; i testi restano a 1080p.
+- Cielo come immagine su una cupola. La risoluzione 3D parte da 1080p e scende a 720p o 540p se i fotogrammi superano 37 ms; i testi restano a 1080p.
 - La direzione del sole è scritta in tre punti (`light.gdshaderinc`, `world.gd`, `make_textures.py`): vanno cambiati insieme.
 
 ## Moduli
-- `main.gd`: stati, comandi, telecamera, movimento.
-- `world.gd`: terreno, piante in settori MultiMesh con versione semplificata da lontano, cielo e mappa delle ombre.
+- `main.gd`: stati, comandi, telecamera, azioni, collisioni tra animali, salvataggio periodico.
+- `world.gd`: terreno, piante in settori MultiMesh con versione semplificata da lontano, lago, cielo, mappa delle ombre, collisioni con tronchi e acqua, alberi abbattuti.
 - `tools/make_textures.py`: crea tutte le texture (pelle, suolo, corteccia, fronde, cielo, ombra degli alberi).
-- `dinosaur.gd`: mesh con due livelli di dettaglio, con scheletro e andatura procedurale.
+- `dinosaur.gd`: animale generico con due livelli di dettaglio, pose e andatura procedurale; `rex.gd` e `edmontosaurus.gd` descrivono le specie, `animal_mesh.gd` ne costruisce il corpo.
+- `prey.gd`: comportamento delle prede. `vitals.gd`: bisogni. `save_game.gd`: salvataggio con file temporaneo e versione.
 - `benchmark.gd`: cinque scene fisse, tempi reali dei fotogrammi, dati del dispositivo.
 - `ui.gd`, `text.gd`: schermate per TV e testi in due lingue.
 
@@ -26,7 +27,7 @@
 2. `tools/tv_launcher.py` aggiunge la categoria `LEANBACK_LAUNCHER`, che Godot permette solo con Gradle, per mostrare l'app nella Home della TV.
 3. `zipalign` e `apksigner` allineano e firmano.
 
-L'APK 0.1.0 è firmato con una chiave di prova, conservata fuori da Git. Se si cambia chiave bisogna disinstallare la versione precedente.
+Gli APK sono firmati con una chiave di prova, conservata fuori da Git. Se si cambia chiave bisogna disinstallare la versione precedente.
 
 L'ambiente cloud non raggiunge `dl.google.com`: `apksigner`, `zipalign` e `adb` arrivano dai pacchetti Ubuntu, e le cartelle SDK `platforms/android-36` e `cmdline-tools/latest` sono vuote, perché Godot ne controlla solo l'esistenza. Gradle non è quindi utilizzabile lì; plugin Android nativi richiederebbero la compilazione sul PC.
 

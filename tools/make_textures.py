@@ -4,6 +4,7 @@
 Uso: python3 tools/make_textures.py    (scrive in textures/)
 """
 import math
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -214,6 +215,10 @@ def branch():
     save_card("branch", image, (256, 512))
 
 
+def ripples():
+    save_normal("ripples_normal", noise(256, 1.6, 2), 9.0)
+
+
 def sky():
     """Mezza volta celeste: orizzonte in basso, zenit in alto, alone attorno al sole."""
     w, h = 1024, 512
@@ -289,7 +294,8 @@ source_file="res://textures/tree_shadow.png"
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    for make in (skin, ground, bark, fern, branch, sky, shadow_stamp):
+    for make in (skin, ground, bark, fern, branch, ripples, sky, shadow_stamp):
+        rng = np.random.default_rng(zlib.crc32(make.__name__.encode()))
         make()
     for path in OUT.glob("*.png"):
         if path.stem == "tree_shadow":
