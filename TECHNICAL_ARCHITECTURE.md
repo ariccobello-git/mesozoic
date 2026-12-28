@@ -31,3 +31,6 @@ L'ambiente cloud non raggiunge `dl.google.com`: `apksigner`, `zipalign` e `adb` 
 | 2 GB di RAM, circa 1 GB libero secondo le recensioni | Risorse caricate per zona |
 | Rallentamento da calore | Prova prolungata di 20 minuti |
 | Verifica sviluppatori Android, estesa a tutti i paesi dal 2027 | Installazione via ADB o distribuzione limitata fino a 50 dispositivi, senza verifica d'identità |
+
+## Pubblicazione
+L'APK corrente è l'unico file del ramo `apk`, scaricabile con un indirizzo fisso da Downloader. Il ramo è separato da `main` per non appesantire il codice. Dall'ambiente cloud non si possono creare release GitHub.

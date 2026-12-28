@@ -10,7 +10,7 @@ Gli FPS della resa software non dicono nulla sulla Stick.
 ## Da eseguire sulla Stick
 1. **Installare Downloader** dal Play Store e consentirgli "Installa app sconosciute".
 2. **Scrivere in Downloader** questo indirizzo, che porta sempre all'ultima versione pubblicata:
-   `github.com/ariccobello-git/mesozoic/releases/latest/download/mesozoic.apk`
+   `github.com/ariccobello-git/mesozoic/raw/apk/mesozoic.apk`
 3. **Confermare l'installazione** e poi eliminare il file scaricato, se Downloader lo propone.
 4. **Avviare Mesozoic** dalla Home o da Impostazioni, App.
 5. **Scegliere "Misura le prestazioni"**, attendere circa un minuto e fotografare i risultati.
