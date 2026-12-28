@@ -161,7 +161,8 @@ func _button(box: Container, key: String, focused: bool) -> void:
 	button.focus_entered.connect(func() -> void: button.add_theme_stylebox_override("normal", _box(RESIN, 24, 10)))
 	button.focus_exited.connect(func() -> void: button.add_theme_stylebox_override("normal", _box(Color.TRANSPARENT, 24, 10)))
 	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	button.pressed.connect(func() -> void: chosen.emit(key))
+	# Differito: la schermata non deve eliminare il pulsante mentre sta ancora emettendo il segnale.
+	button.pressed.connect(func() -> void: chosen.emit.call_deferred(key))
 	box.add_child(button)
 	if focused:
 		button.grab_focus()

@@ -1,5 +1,10 @@
 # Modifiche
 
+## 0.2.0 (2026-12-28)
+- T. rex rifatto: pelle a squame, cranio e muscoli più curati, occhi, artigli, bocca, passo legato alla velocità.
+- Suolo, corteccia, conifere e felci con texture; cielo con nuvole, foschia e colori più naturali.
+- Quinta scena di misura a 540p senza ombre.
+
 ## 0.1.0 (2026-12-28)
 - Scena di prova con T. rex controllabile, foresta e fino a 12 animali.
 - Menu per TV in italiano e inglese, navigabile con controller o telecomando.

@@ -1,9 +1,9 @@
 # Test
 
 ## Eseguiti il 2026-12-28 (Linux, Godot 4.8)
-- `tests/run_tests.gd`: 19 controlli superati senza schermo e con resa software a 1920x1080. Gli eventi del controller sono simulati.
+- `tests/run_tests.gd`: 19 controlli superati (versione 0.2.0) senza schermo e con resa software a 1920x1080. Gli eventi del controller sono simulati.
 - Schermate controllate a vista: menu, gioco, ruggito, risultati.
-- APK 0.1.0: firma v2 e v3 valida, allineamento corretto, `armeabi-v7a`, Android 7 o successivo, categoria per la Home TV presente.
+- APK 0.2.0: firma v2 e v3 valida, allineamento corretto, `armeabi-v7a`, Android 7 o successivo, categoria per la Home TV presente.
 
 Gli FPS della resa software non dicono nulla sulla Stick.
 
@@ -13,7 +13,7 @@ Gli FPS della resa software non dicono nulla sulla Stick.
 3. **Sul PC Windows** scaricare gratis Platform Tools da https://developer.android.com/tools/releases/platform-tools, estrarre lo zip e copiare l'APK nella stessa cartella. Aprire il terminale in quella cartella:
    ```
    .\adb connect INDIRIZZO_IP:5555
-   .\adb install -r mesozoic-0.1.0.apk
+   .\adb install -r mesozoic-0.2.0.apk
    ```
    Al primo comando la TV chiede di autorizzare il PC. Se la connessione è rifiutata, attivare "Debug wireless", scegliere l'accoppiamento con codice e usare prima `.\adb pair IP:PORTA`, poi `.\adb connect` con la porta mostrata nella schermata principale del debug wireless.
 4. **Avviare Mesozoic** dalla Home o da Impostazioni, App.
@@ -31,4 +31,6 @@ Gli FPS della resa software non dicono nulla sulla Stick.
 |---|---|---|
 | T. rex nascosto dal pannello del menu | Guardando verso +Z la destra dello schermo è -X | Controllare sempre le inquadrature con una schermata |
 | Esportazione rifiutata per pacchetti SDK mancanti | Godot controlla l'esistenza di cartelle che senza Gradle non usa | Crearle vuote, come descritto in `TECHNICAL_ARCHITECTURE.md` |
+| Corpo del T. rex visto dall'interno | Ordine dei vertici invertito, nascosto prima dal disegno su due lati | Usare il disegno su due lati solo per le foglie |
+| Chiusura improvvisa scegliendo una voce del menu (non a ogni avvio) | Il pulsante veniva eliminato durante il proprio segnale | Segnale differito; test ripetuto più volte |
 | Frequenza video assurda nel rapporto | Senza monitor reale Godot restituisce un valore non valido | Limitata a zero |

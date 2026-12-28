@@ -27,6 +27,7 @@ const STRINGS := {
 	"t_base": ["1080p, un animale, poca vegetazione", "1080p, one animal, sparse plants"],
 	"t_forest": ["1080p, 12 animali, foresta", "1080p, 12 animals, forest"],
 	"t_shadow": ["1080p, foresta con ombre", "1080p, forest with shadows"],
+	"t_540": ["540p, foresta senza ombre", "540p, forest without shadows"],
 	"t_720": ["720p, foresta con ombre", "720p, forest with shadows"],
 }
 

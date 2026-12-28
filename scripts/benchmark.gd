@@ -1,16 +1,17 @@
 class_name Benchmark
 extends Node
-## Esegue quattro scene fisse e registra i tempi reali di ogni fotogramma.
+## Esegue cinque scene fisse e registra i tempi reali di ogni fotogramma.
 
 signal step_started(index: int, total: int, title_key: String)
 signal finished(report: Dictionary)
 
 ## righe = altezza di resa 3D
 const STEPS := [
-	{"key": "t_base", "lines": 1080, "herd": 0, "plants": 200, "shadows": false},
-	{"key": "t_forest", "lines": 1080, "herd": 11, "plants": 1500, "shadows": false},
-	{"key": "t_shadow", "lines": 1080, "herd": 11, "plants": 1500, "shadows": true},
-	{"key": "t_720", "lines": 720, "herd": 11, "plants": 1500, "shadows": true},
+	{"key": "t_base", "lines": 1080, "herd": 0, "plants": 300, "shadows": false},
+	{"key": "t_forest", "lines": 1080, "herd": 11, "plants": 1600, "shadows": false},
+	{"key": "t_shadow", "lines": 1080, "herd": 11, "plants": 1600, "shadows": true},
+	{"key": "t_720", "lines": 720, "herd": 11, "plants": 1600, "shadows": true},
+	{"key": "t_540", "lines": 540, "herd": 11, "plants": 1600, "shadows": false},
 ]
 
 var warmup := 3.0

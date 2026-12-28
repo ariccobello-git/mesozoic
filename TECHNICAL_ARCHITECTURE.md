@@ -9,8 +9,9 @@
 
 ## Moduli
 - `main.gd`: stati, comandi, telecamera, movimento.
-- `world.gd`: terreno, piante in settori MultiMesh, luce.
-- `dinosaur.gd`: mesh unica con scheletro e andatura procedurale.
+- `world.gd`: terreno, piante in settori MultiMesh con versione semplificata da lontano, luce.
+- `tools/make_textures.py`: crea tutte le texture (pelle, suolo, corteccia, fronde, nuvole).
+- `dinosaur.gd`: mesh con due livelli di dettaglio, con scheletro e andatura procedurale.
 - `benchmark.gd`: quattro scene fisse, tempi reali dei fotogrammi, dati del dispositivo.
 - `ui.gd`, `text.gd`: schermate per TV e testi in due lingue.
 

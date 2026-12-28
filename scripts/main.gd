@@ -96,7 +96,7 @@ func _go_back() -> void:
 
 func _enter_menu() -> void:
 	state = State.MENU
-	_apply_step({"lines": 1080, "herd": 0, "plants": 700, "shadows": true})
+	_apply_step({"lines": 1080, "herd": 0, "plants": 1600, "shadows": true})
 	player.rotation.y = 0.0
 	# Inquadratura fissa con l'animale nella parte destra, libera dal pannello.
 	_camera.position = Vector3(-7.5, 2.4, -10.0)
@@ -106,7 +106,7 @@ func _enter_menu() -> void:
 
 func _enter_play() -> void:
 	state = State.PLAY
-	_apply_step({"lines": 1080, "herd": 3, "plants": 700, "shadows": true})
+	_apply_step({"lines": 1080, "herd": 3, "plants": 1600, "shadows": true})
 	_yaw = 0.0
 	_pitch = -0.16
 	_last_input = ""

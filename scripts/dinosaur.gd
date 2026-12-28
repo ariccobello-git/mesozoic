@@ -3,9 +3,12 @@ extends Node3D
 ## Tyrannosaurus rex generato da codice: una sola mesh con scheletro e andatura procedurale.
 ## Avanti = -Z, unita' in metri. Lunghezza circa 12 m, anca a circa 3,2 m.
 
-const SIDES := 20
+const LOD_DISTANCE := 26.0
+## Metri coperti da una ripetizione della pelle.
+const TEXTURE_METERS := 1.5
 const WALK_SPEED := 2.2
 const RUN_SPEED := 6.0
+const LEG_LENGTH := 3.0
 
 ## Nome osso: [genitore, posizione globale a riposo]
 const BONES := {
@@ -25,7 +28,8 @@ const BONES := {
 	"foot_r": ["shin_r", Vector3(0.72, 0.85, 0.35)],
 }
 
-static var _mesh: ArrayMesh
+static var _near: ArrayMesh
+static var _far: ArrayMesh
 
 var speed := 0.0
 var _phase := 0.0
@@ -48,11 +52,20 @@ func _ready() -> void:
 			origin -= BONES[parent][1]
 		_skeleton.set_bone_rest(id, Transform3D(Basis.IDENTITY, origin))
 	_skeleton.reset_bone_poses()
-	if _mesh == null:
-		_mesh = _build_mesh(_ids)
+	if _near == null:
+		_near = _build_mesh(_ids, 26, 4)
+		_far = _build_mesh(_ids, 10, 2)
+	var skin := _skeleton.create_skin_from_rest_transforms()
+	_add_body(_near, skin, 0.0, LOD_DISTANCE)
+	_add_body(_far, skin, LOD_DISTANCE, 0.0)
+
+
+func _add_body(mesh: ArrayMesh, skin: Skin, from: float, to: float) -> void:
 	var body := MeshInstance3D.new()
-	body.mesh = _mesh
-	body.skin = _skeleton.create_skin_from_rest_transforms()
+	body.mesh = mesh
+	body.skin = skin
+	body.visibility_range_begin = from
+	body.visibility_range_end = to
 	_skeleton.add_child(body)
 	body.skeleton = NodePath("..")
 
@@ -69,9 +82,12 @@ func is_roaring() -> bool:
 func _process(delta: float) -> void:
 	_time += delta
 	_roar = maxf(_roar - delta, 0.0)
-	_phase = fmod(_phase + speed * delta * 1.25, TAU)
-	var gait := clampf(speed / WALK_SPEED, 0.0, 1.0)
-	var stride := lerpf(0.0, 0.42, gait) + clampf((speed - WALK_SPEED) / RUN_SPEED, 0.0, 1.0) * 0.25
+	# Il passo segue la velocita' reale, cosi' i piedi non scivolano sul terreno.
+	var pace := speed / scale.x
+	var gait := clampf(pace / WALK_SPEED, 0.0, 1.0)
+	var stride := 0.42 * gait + clampf((pace - WALK_SPEED) / RUN_SPEED, 0.0, 1.0) * 0.25
+	if stride > 0.01:
+		_phase = fmod(_phase + pace * delta * PI / (2.0 * LEG_LENGTH * sin(stride)), TAU)
 	_leg("l", _phase, stride)
 	_leg("r", _phase + PI, stride)
 	var bob := absf(sin(_phase)) * 0.12 * gait
@@ -102,135 +118,243 @@ func _turn(bone: String, euler: Vector3) -> void:
 
 # --- Costruzione della mesh -------------------------------------------------
 
-static func _build_mesh(ids: Dictionary) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# Anello: [centro, raggio x, raggio y, osso A, osso B, peso di B]
-	_loft(st, ids, [
-		[Vector3(0, 3.1, 6.6), 0.02, 0.02, "tail3", "tail3", 0.0],
-		[Vector3(0, 3.12, 5.6), 0.13, 0.15, "tail3", "tail3", 0.0],
-		[Vector3(0, 3.15, 4.7), 0.21, 0.26, "tail3", "tail2", 0.2],
-		[Vector3(0, 3.17, 3.9), 0.3, 0.37, "tail2", "tail3", 0.3],
-		[Vector3(0, 3.18, 3.1), 0.4, 0.5, "tail2", "tail1", 0.2],
-		[Vector3(0, 3.18, 2.3), 0.52, 0.66, "tail1", "tail2", 0.3],
-		[Vector3(0, 3.18, 1.5), 0.66, 0.84, "tail1", "hips", 0.3],
-		[Vector3(0, 3.17, 0.7), 0.8, 1.02, "hips", "tail1", 0.25],
-		[Vector3(0, 3.14, 0.0), 0.9, 1.14, "hips", "hips", 0.0],
-		[Vector3(0, 3.1, -0.7), 0.94, 1.14, "hips", "chest", 0.4],
-		[Vector3(0, 3.12, -1.4), 0.9, 1.06, "chest", "hips", 0.2],
-		[Vector3(0, 3.24, -2.0), 0.74, 0.88, "chest", "neck", 0.2],
-		[Vector3(0, 3.55, -2.5), 0.56, 0.7, "neck", "chest", 0.35],
-		[Vector3(0, 3.95, -2.85), 0.47, 0.58, "neck", "head", 0.1],
-		[Vector3(0, 4.3, -3.15), 0.46, 0.52, "neck", "head", 0.5],
-		[Vector3(0, 4.45, -3.4), 0.5, 0.46, "head", "head", 0.0],
-	], true)
-	# Cranio e muso
-	_loft(st, ids, [
-		[Vector3(0, 4.45, -3.15), 0.3, 0.3, "head", "head", 0.0],
-		[Vector3(0, 4.5, -3.45), 0.52, 0.42, "head", "head", 0.0],
-		[Vector3(0, 4.52, -3.8), 0.5, 0.42, "head", "head", 0.0],
-		[Vector3(0, 4.46, -4.15), 0.36, 0.36, "head", "head", 0.0],
-		[Vector3(0, 4.4, -4.5), 0.31, 0.31, "head", "head", 0.0],
-		[Vector3(0, 4.35, -4.8), 0.26, 0.24, "head", "head", 0.0],
-		[Vector3(0, 4.3, -4.98), 0.1, 0.1, "head", "head", 0.0],
-	], true)
-	_loft(st, ids, [
-		[Vector3(0, 4.12, -3.35), 0.3, 0.14, "jaw", "jaw", 0.0],
-		[Vector3(0, 4.07, -3.7), 0.38, 0.17, "jaw", "jaw", 0.0],
-		[Vector3(0, 4.03, -4.2), 0.28, 0.13, "jaw", "jaw", 0.0],
-		[Vector3(0, 4.02, -4.65), 0.2, 0.1, "jaw", "jaw", 0.0],
-		[Vector3(0, 4.03, -4.84), 0.06, 0.05, "jaw", "jaw", 0.0],
-	], true)
-	for side in [-1.0, 1.0]:
-		var s: String = "_l" if side < 0.0 else "_r"
-		_loft(st, ids, [
-			[Vector3(side * 0.55, 3.75, 0.1), 0.2, 0.3, "hips", "hips", 0.0, true],
-			[Vector3(side * 0.66, 3.2, 0.0), 0.46, 0.8, "thigh" + s, "hips", 0.3, true],
-			[Vector3(side * 0.72, 2.6, -0.25), 0.42, 0.66, "thigh" + s, "thigh" + s, 0.0, true],
-			[Vector3(side * 0.72, 2.05, -0.52), 0.31, 0.42, "thigh" + s, "shin" + s, 0.3, true],
-			[Vector3(side * 0.72, 1.75, -0.5), 0.26, 0.36, "shin" + s, "thigh" + s, 0.3, true],
-			[Vector3(side * 0.72, 1.3, -0.08), 0.2, 0.27, "shin" + s, "shin" + s, 0.0, true],
-			[Vector3(side * 0.72, 0.87, 0.3), 0.15, 0.18, "shin" + s, "foot" + s, 0.5, true],
-			[Vector3(side * 0.72, 0.45, 0.12), 0.15, 0.16, "foot" + s, "foot" + s, 0.0, true],
-			[Vector3(side * 0.72, 0.12, -0.05), 0.2, 0.2, "foot" + s, "foot" + s, 0.0, true],
-			[Vector3(side * 0.72, 0.02, -0.05), 0.12, 0.14, "foot" + s, "foot" + s, 0.0, true],
-		], false)
-		for toe in [-0.45, 0.0, 0.45]:
+## Anello: [centro, raggio x, raggio y, osso A, osso B, peso di B]
+static func _build_mesh(ids: Dictionary, sides: int, steps: int) -> ArrayMesh:
+	var skin := SurfaceTool.new()
+	skin.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var hard := SurfaceTool.new()
+	hard.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Tronco, coda e collo
+	_loft(skin, ids, [
+		[Vector3(0, 3.2, 6.9), 0.02, 0.02, "tail3", "tail3", 0.0],
+		[Vector3(0, 3.18, 5.8), 0.11, 0.13, "tail3", "tail3", 0.0],
+		[Vector3(0, 3.17, 4.7), 0.19, 0.25, "tail3", "tail2", 0.3],
+		[Vector3(0, 3.17, 3.7), 0.29, 0.38, "tail2", "tail3", 0.2],
+		[Vector3(0, 3.17, 2.7), 0.43, 0.55, "tail2", "tail1", 0.4],
+		[Vector3(0, 3.16, 1.8), 0.6, 0.76, "tail1", "tail2", 0.1],
+		[Vector3(0, 3.17, 1.0), 0.72, 0.93, "tail1", "hips", 0.5],
+		[Vector3(0, 3.2, 0.3), 0.78, 1.0, "hips", "tail1", 0.1],
+		[Vector3(0, 3.12, -0.5), 0.92, 1.1, "hips", "chest", 0.3],
+		[Vector3(0, 3.06, -1.2), 0.98, 1.13, "chest", "hips", 0.35],
+		[Vector3(0, 3.14, -1.8), 0.88, 1.0, "chest", "hips", 0.05],
+		[Vector3(0, 3.36, -2.3), 0.68, 0.84, "chest", "neck", 0.4],
+		[Vector3(0, 3.76, -2.66), 0.52, 0.66, "neck", "chest", 0.2],
+		[Vector3(0, 4.14, -2.92), 0.47, 0.54, "neck", "head", 0.2],
+		[Vector3(0, 4.4, -3.2), 0.46, 0.46, "head", "neck", 0.3],
+		[Vector3(0, 4.46, -3.5), 0.4, 0.38, "head", "head", 0.0],
+	], sides, steps)
+	# Cranio alto e muso profondo, con sezione quasi rettangolare
+	_loft(skin, ids, [
+		[Vector3(0, 4.5, -3.05), 0.2, 0.2, "head", "head", 0.0],
+		[Vector3(0, 4.52, -3.25), 0.5, 0.42, "head", "head", 0.0],
+		[Vector3(0, 4.52, -3.55), 0.57, 0.47, "head", "head", 0.0],
+		[Vector3(0, 4.52, -3.85), 0.47, 0.44, "head", "head", 0.0],
+		[Vector3(0, 4.47, -4.15), 0.33, 0.39, "head", "head", 0.0],
+		[Vector3(0, 4.42, -4.5), 0.29, 0.34, "head", "head", 0.0],
+		[Vector3(0, 4.36, -4.82), 0.25, 0.27, "head", "head", 0.0],
+		[Vector3(0, 4.3, -5.02), 0.16, 0.16, "head", "head", 0.0],
+		[Vector3(0, 4.26, -5.08), 0.03, 0.03, "head", "head", 0.0],
+	], sides, steps, 0.72)
+	_loft(skin, ids, [
+		[Vector3(0, 4.12, -3.15), 0.2, 0.12, "jaw", "head", 0.5],
+		[Vector3(0, 4.07, -3.4), 0.46, 0.22, "jaw", "head", 0.2],
+		[Vector3(0, 4.03, -3.8), 0.42, 0.2, "jaw", "jaw", 0.0],
+		[Vector3(0, 4.0, -4.3), 0.28, 0.15, "jaw", "jaw", 0.0],
+		[Vector3(0, 4.0, -4.7), 0.22, 0.12, "jaw", "jaw", 0.0],
+		[Vector3(0, 4.03, -4.92), 0.05, 0.05, "jaw", "jaw", 0.0],
+	], sides, steps, 0.75)
+	for side: float in [-1.0, 1.0]:
+		var s := "_l" if side < 0.0 else "_r"
+		var x := side * 0.72
+		_loft(skin, ids, [
+			[Vector3(side * 0.42, 4.0, 0.12), 0.05, 0.1, "hips", "hips", 0.0],
+			[Vector3(side * 0.56, 3.7, 0.08), 0.32, 0.6, "hips", "thigh" + s, 0.3],
+			[Vector3(side * 0.68, 3.15, 0.02), 0.46, 0.86, "thigh" + s, "hips", 0.3],
+			[Vector3(x, 2.6, -0.2), 0.42, 0.72, "thigh" + s, "thigh" + s, 0.0],
+			[Vector3(x, 2.1, -0.48), 0.29, 0.46, "thigh" + s, "shin" + s, 0.25],
+			[Vector3(x, 1.75, -0.46), 0.25, 0.4, "shin" + s, "thigh" + s, 0.25],
+			[Vector3(x, 1.35, -0.12), 0.19, 0.28, "shin" + s, "shin" + s, 0.0],
+			[Vector3(x, 0.95, 0.28), 0.13, 0.17, "shin" + s, "foot" + s, 0.4],
+			[Vector3(x, 0.55, 0.16), 0.13, 0.14, "foot" + s, "shin" + s, 0.1],
+			[Vector3(x, 0.2, -0.02), 0.17, 0.2, "foot" + s, "foot" + s, 0.0],
+			[Vector3(x, 0.02, -0.05), 0.15, 0.18, "foot" + s, "foot" + s, 0.0],
+		], maxi(8, sides - 6), steps, 1.0, true)
+		for toe: float in [-0.5, 0.0, 0.5]:
 			var dir := Vector3(sin(toe), 0, -cos(toe))
-			var base := Vector3(side * 0.72, 0.14, -0.08)
-			_loft(st, ids, [
-				[base, 0.12, 0.12, "foot" + s, "foot" + s, 0.0],
-				[base + dir * 0.35, 0.12, 0.11, "foot" + s, "foot" + s, 0.0],
-				[base + dir * 0.62 - Vector3(0, 0.03, 0), 0.08, 0.08, "foot" + s, "foot" + s, 0.0],
-				[base + dir * 0.85 - Vector3(0, 0.09, 0), 0.01, 0.01, "foot" + s, "foot" + s, 0.0],
-			], false, 8)
-		# Braccio ridotto a due dita
-		_loft(st, ids, [
-			[Vector3(side * 0.6, 2.75, -2.0), 0.13, 0.15, "chest", "chest", 0.0, true],
-			[Vector3(side * 0.7, 2.45, -1.95), 0.11, 0.12, "chest", "chest", 0.0, true],
-			[Vector3(side * 0.7, 2.25, -2.2), 0.07, 0.08, "chest", "chest", 0.0, true],
-			[Vector3(side * 0.66, 2.05, -2.32), 0.01, 0.01, "chest", "chest", 0.0, true],
-		], false, 8)
-		# Occhio e denti
-		_blob(st, ids["head"], Vector3(side * 0.43, 4.66, -3.86), 0.075, Color(0.95, 0.62, 0.12))
-		_blob(st, ids["head"], Vector3(side * 0.485, 4.665, -3.89), 0.035, Color(0.03, 0.03, 0.03))
-		for i in 7:
-			var k := float(i) / 6.0
-			_tooth(st, ids["head"], Vector3(side * lerpf(0.34, 0.2, k), 4.18, lerpf(-3.95, -4.78, k)), -0.17)
-			_tooth(st, ids["jaw"], Vector3(side * lerpf(0.27, 0.15, k), 4.12, lerpf(-3.98, -4.7, k)), 0.11)
-	st.generate_normals()
-	st.index()
+			var reach := 0.92 if toe == 0.0 else 0.76
+			var base := Vector3(x, 0.13, -0.05)
+			_loft(skin, ids, [
+				[base, 0.12, 0.13, "foot" + s, "foot" + s, 0.0],
+				[base + dir * reach * 0.3, 0.12, 0.12, "foot" + s, "foot" + s, 0.0],
+				[base + dir * reach * 0.5 - Vector3(0, 0.03, 0), 0.09, 0.09, "foot" + s, "foot" + s, 0.0],
+				[base + dir * reach * 0.72 - Vector3(0, 0.03, 0), 0.1, 0.09, "foot" + s, "foot" + s, 0.0],
+				[base + dir * reach * 0.86 - Vector3(0, 0.05, 0), 0.04, 0.04, "foot" + s, "foot" + s, 0.0],
+			], 8, 2)
+			_spike(hard, ids["foot" + s], base + dir * reach * 0.78, dir * 0.3 - Vector3(0, 0.11, 0), 0.055, Color(0.07, 0.06, 0.05))
+		# Braccio corto con due dita
+		_loft(skin, ids, [
+			[Vector3(side * 0.52, 2.72, -2.02), 0.06, 0.08, "chest", "chest", 0.0],
+			[Vector3(side * 0.62, 2.6, -2.02), 0.14, 0.17, "chest", "chest", 0.0],
+			[Vector3(side * 0.66, 2.36, -1.96), 0.09, 0.11, "chest", "chest", 0.0],
+			[Vector3(side * 0.65, 2.22, -2.1), 0.07, 0.09, "chest", "chest", 0.0],
+			[Vector3(side * 0.62, 2.08, -2.26), 0.05, 0.05, "chest", "chest", 0.0],
+		], 8, 2, 1.0, true)
+		for finger: float in [-0.04, 0.05]:
+			_spike(hard, ids["chest"], Vector3(side * 0.62 + finger, 2.12, -2.24), Vector3(0, -0.17, -0.1), 0.03, Color(0.09, 0.07, 0.06))
+		# Arcata sopra l'occhio, occhio, narice
+		_loft(skin, ids, [
+			[Vector3(side * 0.3, 4.84, -3.5), 0.04, 0.03, "head", "head", 0.0],
+			[Vector3(side * 0.36, 4.87, -3.7), 0.1, 0.08, "head", "head", 0.0],
+			[Vector3(side * 0.32, 4.85, -3.9), 0.09, 0.09, "head", "head", 0.0],
+			[Vector3(side * 0.22, 4.76, -4.2), 0.03, 0.03, "head", "head", 0.0],
+		], 8, 2)
+		_ball(hard, ids["head"], Vector3(side * 0.4, 4.7, -3.82), 0.075, Color(0.75, 0.42, 0.07))
+		_ball(hard, ids["head"], Vector3(side * 0.452, 4.703, -3.845), 0.034, Color(0.01, 0.01, 0.01))
+		_ball(hard, ids["head"], Vector3(side * 0.14, 4.46, -4.99), 0.03, Color(0.03, 0.02, 0.02))
+		# Denti nascosti dalle labbra a bocca chiusa
+		for i in 10:
+			var k := float(i) / 9.0
+			var size := 0.13 + 0.07 * sin(k * PI * 1.3 + 0.4)
+			_spike(hard, ids["head"], Vector3(side * lerpf(0.33, 0.13, k * k), 4.16, lerpf(-3.8, -4.93, k)), Vector3(0, -size, 0.03), 0.032, Color(0.62, 0.54, 0.38))
+			_spike(hard, ids["jaw"], Vector3(side * lerpf(0.3, 0.1, k * k), 4.12, lerpf(-3.82, -4.8, k)), Vector3(0, size * 0.75, 0.02), 0.028, Color(0.62, 0.54, 0.38))
+	# Interno della bocca e lingua
+	for part: Array in [["head", 4.155, 0.0], ["jaw", 4.165, 0.03]]:
+		_mouth(hard, ids[part[0]], part[1])
+	skin.generate_normals()
+	skin.generate_tangents()
+	skin.index()
+	skin.set_material(_skin_material())
+	hard.generate_normals()
+	var gloss := StandardMaterial3D.new()
+	gloss.vertex_color_use_as_albedo = true
+	gloss.vertex_color_is_srgb = true
+	gloss.roughness = 0.22
+	gloss.cull_mode = BaseMaterial3D.CULL_DISABLED
+	hard.set_material(gloss)
+	return hard.commit(skin.commit())
+
+
+static func _skin_material() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
 	material.vertex_color_is_srgb = true
-	material.roughness = 0.85
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	st.set_material(material)
-	return st.commit()
+	material.albedo_texture = preload("res://textures/skin.png")
+	material.normal_enabled = true
+	material.normal_texture = preload("res://textures/skin_normal.png")
+	material.normal_scale = 0.9
+	material.roughness = 0.62
+	material.metallic_specular = 0.35
+	return material
 
 
-## Unisce una serie di anelli ellittici. Con il settimo valore l'anello e' orizzontale (arti).
-static func _loft(st: SurfaceTool, ids: Dictionary, rings: Array, belly: bool, sides := SIDES) -> void:
-	for r in rings.size() - 1:
+## Unisce gli anelli con curve morbide. box < 1 rende la sezione piu' squadrata;
+## flat dispone gli anelli in orizzontale (arti).
+static func _loft(st: SurfaceTool, ids: Dictionary, keys: Array, sides: int, steps: int, box := 1.0, flat := false) -> void:
+	var rows: Array[Array] = []
+	var travelled := 0.0
+	var last: Vector3 = keys[0][0]
+	var widest := 0.0
+	for key: Array in keys:
+		widest = maxf(widest, maxf(key[1], key[2]))
+	var around := maxf(1.0, roundf(TAU * widest / TEXTURE_METERS))
+	for i in keys.size() - 1:
+		var k0: Array = keys[maxi(i - 1, 0)]
+		var k1: Array = keys[i]
+		var k2: Array = keys[i + 1]
+		var k3: Array = keys[mini(i + 2, keys.size() - 1)]
+		for step in steps + (1 if i == keys.size() - 2 else 0):
+			var t := float(step) / steps
+			var center: Vector3 = k1[0].cubic_interpolate(k2[0], k0[0], k3[0], t)
+			var rx := maxf(cubic_interpolate(k1[1], k2[1], k0[1], k3[1], t), 0.005)
+			var ry := maxf(cubic_interpolate(k1[2], k2[2], k0[2], k3[2], t), 0.005)
+			travelled += center.distance_to(last)
+			last = center
+			var bones := _blend(ids, k1, k2, t)
+			var row := []
+			for s in sides + 1:
+				var angle := TAU * float(s % sides) / sides
+				var c := cos(angle)
+				var up := sin(angle)
+				var u := signf(c) * pow(absf(c), box) * rx
+				var v := signf(up) * pow(absf(up), box) * ry
+				var p := center + (Vector3(u, 0, v) if flat else Vector3(u, v, 0))
+				row.append([p, Vector2(around * s / sides, travelled / TEXTURE_METERS), _skin_color(p, 0.15 if flat else up), bones])
+			rows.append(row)
+	for r in rows.size() - 1:
 		for s in sides:
-			for corner: Array in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
-				var ring: Array = rings[r + corner[0]]
-				var angle := TAU * float((s + corner[1]) % sides) / sides
-				var offset := Vector3(cos(angle) * ring[1], sin(angle) * ring[2], 0)
-				if ring.size() > 6:
-					offset = Vector3(cos(angle) * ring[1], 0, sin(angle) * ring[2])
-				var p: Vector3 = ring[0] + offset
-				st.set_color(_skin_color(p, sin(angle) if belly else 0.2))
-				_weights(st, ids[ring[3]], ids[ring[4]], ring[5])
-				st.add_vertex(p)
+			var order := [rows[r][s], rows[r + 1][s], rows[r + 1][s + 1], rows[r][s], rows[r + 1][s + 1], rows[r][s + 1]]
+			if not flat:
+				order.reverse()
+			for vertex: Array in order:
+				st.set_uv(vertex[1])
+				st.set_color(vertex[2])
+				st.set_bones(vertex[3][0])
+				st.set_weights(vertex[3][1])
+				st.add_vertex(vertex[0])
+
+
+## Miscela i pesi di due anelli consecutivi: al massimo quattro ossa.
+static func _blend(ids: Dictionary, a: Array, b: Array, t: float) -> Array:
+	var sum := {}
+	for part: Array in [[a, 1.0 - t], [b, t]]:
+		var key: Array = part[0]
+		sum[key[3]] = sum.get(key[3], 0.0) + part[1] * (1.0 - key[5])
+		sum[key[4]] = sum.get(key[4], 0.0) + part[1] * key[5]
+	var bones := PackedInt32Array([0, 0, 0, 0])
+	var weights := PackedFloat32Array([0, 0, 0, 0])
+	var slot := 0
+	for bone: String in sum:
+		bones[slot] = ids[bone]
+		weights[slot] = sum[bone]
+		slot += 1
+	return [bones, weights]
 
 
 static func _skin_color(p: Vector3, up: float) -> Color:
-	var back := Color(0.13, 0.11, 0.08)
-	var flank := Color(0.36, 0.25, 0.14)
-	var under := Color(0.62, 0.52, 0.36)
-	var c := flank.lerp(back, smoothstep(0.1, 0.8, up)) if up > 0.0 else flank.lerp(under, smoothstep(0.2, 0.9, -up))
-	var stripe := smoothstep(0.35, 0.8, sin(p.z * 5.2 + sin(p.y * 2.5) * 0.9))
-	return c.lerp(back, stripe * 0.8 * smoothstep(-0.5, 0.2, up))
+	var back := Color(0.17, 0.14, 0.11)
+	var flank := Color(0.5, 0.4, 0.28)
+	var under := Color(0.74, 0.65, 0.5)
+	var c := flank.lerp(back, smoothstep(0.05, 0.75, up)) if up > 0.0 else flank.lerp(under, smoothstep(0.15, 0.9, -up))
+	var stripe := smoothstep(0.1, 0.9, sin(p.z * 4.6 + sin(p.y * 3.1) * 1.1 + sin(p.z * 1.7)))
+	c = c.lerp(back, stripe * 0.85 * smoothstep(-0.35, 0.3, up))
+	# Zampe piu' scure e sporche verso il basso
+	return c.lerp(Color(0.2, 0.17, 0.13), smoothstep(1.6, 0.3, p.y) * 0.75)
 
 
-static func _weights(st: SurfaceTool, a: int, b: int, w: float) -> void:
-	st.set_bones(PackedInt32Array([a, b, 0, 0]))
-	st.set_weights(PackedFloat32Array([1.0 - w, w, 0.0, 0.0]))
+static func _rigid(st: SurfaceTool, bone: int) -> void:
+	st.set_bones(PackedInt32Array([bone, 0, 0, 0]))
+	st.set_weights(PackedFloat32Array([1.0, 0.0, 0.0, 0.0]))
 
 
-static func _blob(st: SurfaceTool, bone: int, center: Vector3, radius: float, color: Color) -> void:
-	var axes := [Vector3.UP, Vector3.FORWARD, Vector3.DOWN, Vector3.BACK]
-	for i in 4:
-		for tip: Vector3 in [Vector3.LEFT, Vector3.RIGHT]:
-			for v: Vector3 in [axes[i], axes[(i + 1) % 4], tip]:
+static func _spike(st: SurfaceTool, bone: int, base: Vector3, tip: Vector3, radius: float, color: Color) -> void:
+	var a := tip.cross(Vector3.RIGHT if absf(tip.normalized().x) < 0.8 else Vector3.UP).normalized() * radius
+	var b := tip.cross(a).normalized() * radius
+	for i in 5:
+		for v: Vector3 in [
+			a * cos(TAU * i / 5.0) + b * sin(TAU * i / 5.0), tip, a * cos(TAU * (i + 1) / 5.0) + b * sin(TAU * (i + 1) / 5.0)]:
+			st.set_color(color)
+			_rigid(st, bone)
+			st.add_vertex(base + v)
+
+
+static func _ball(st: SurfaceTool, bone: int, center: Vector3, radius: float, color: Color) -> void:
+	for lat in 6:
+		for lon in 8:
+			for corner: Array in [[0, 0], [1, 1], [1, 0], [0, 0], [0, 1], [1, 1]]:
+				var a: float = PI * (lat + corner[0]) / 6.0
+				var b: float = TAU * ((lon + corner[1]) % 8) / 8.0
 				st.set_color(color)
-				_weights(st, bone, bone, 0.0)
-				st.add_vertex(center + v * radius)
+				_rigid(st, bone)
+				st.add_vertex(center + Vector3(sin(a) * cos(b), cos(a), sin(a) * sin(b)) * radius)
 
 
-static func _tooth(st: SurfaceTool, bone: int, base: Vector3, length: float) -> void:
-	for v: Vector3 in [Vector3(0, 0, -0.045), Vector3(0, 0, 0.045), Vector3(0, length, 0.01)]:
-		st.set_color(Color(0.9, 0.86, 0.74))
-		_weights(st, bone, bone, 0.0)
-		st.add_vertex(base + v)
+static func _mouth(st: SurfaceTool, bone: int, height: float) -> void:
+	var outline := [[0.36, -3.5], [0.33, -3.9], [0.22, -4.4], [0.14, -4.86]]
+	for i in outline.size() - 1:
+		var a: Array = outline[i]
+		var b: Array = outline[i + 1]
+		for v: Vector3 in [Vector3(-a[0], height, a[1]), Vector3(a[0], height, a[1]), Vector3(b[0], height, b[1]),
+				Vector3(-a[0], height, a[1]), Vector3(b[0], height, b[1]), Vector3(-b[0], height, b[1])]:
+			st.set_color(Color(0.34, 0.13, 0.12))
+			_rigid(st, bone)
+			st.add_vertex(v)

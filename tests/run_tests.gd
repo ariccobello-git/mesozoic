@@ -11,6 +11,8 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() == 2 and args[0] == "--shots":
 		_shots = args[1]
+		# Senza GPU si disegnano solo i fotogrammi da salvare. Richiede --fixed-fps 60.
+		RenderingServer.render_loop_enabled = false
 	_run()
 
 
@@ -91,7 +93,7 @@ func _run() -> void:
 		await process_frame
 	_check("misura completata", main.state == main.State.RESULTS)
 	var report: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://report.json"))
-	_check("rapporto con quattro scene", report is Dictionary and report["results"].size() == 4)
+	_check("rapporto con cinque scene", report is Dictionary and report["results"].size() == 5)
 	await _frames(3)
 	await _shot("6_results")
 	_check("focus su Torna al menu", _focused() == "back")
@@ -141,5 +143,8 @@ func _joy_axis(axis: JoyAxis, value: float) -> void:
 func _shot(title: String) -> void:
 	if _shots == "":
 		return
+	RenderingServer.render_loop_enabled = true
+	await _frames(4)
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(_shots.path_join(title + ".png"))
+	RenderingServer.render_loop_enabled = false

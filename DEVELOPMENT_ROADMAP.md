@@ -15,5 +15,5 @@
 Con i risultati della Stick si sceglie il livello grafico:
 - **Foresta con ombre a 1080p almeno a 30 FPS medi:** grafica attuale confermata, con margine da usare per i dettagli.
 - **Almeno 30 FPS solo a 720p:** 720p diventa lo standard.
-- **Sotto 30 FPS a 720p:** via le ombre dinamiche, meno animali e meno piante.
-- **Sotto 30 FPS anche nella scena base:** si rivede il progetto prima di aggiungere contenuti.
+- **Almeno 30 FPS solo a 540p senza ombre:** ombre precalcolate, meno animali e meno piante.
+- **Sotto 30 FPS anche a 540p:** si rivede il progetto prima di aggiungere contenuti.
