@@ -12,4 +12,4 @@ Aprire la cartella con Godot 4.8 e premere F5.
 Servono Godot 4.8 con i template Android, Java 17 o successivo, `apksigner`, `zipalign`, Python 3 e una chiave di firma. I dettagli sono in `TECHNICAL_ARCHITECTURE.md`; il comando è `tools/build_apk.sh`.
 
 ## Installazione sulla Stick
-Vedere `TESTING.md`.
+Con l'app Downloader: `github.com/ariccobello-git/mesozoic/releases/latest/download/mesozoic.apk`. I dettagli sono in `TESTING.md`.

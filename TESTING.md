@@ -8,6 +8,16 @@
 Gli FPS della resa software non dicono nulla sulla Stick.
 
 ## Da eseguire sulla Stick
+1. **Installare Downloader** dal Play Store e consentirgli "Installa app sconosciute".
+2. **Scrivere in Downloader** questo indirizzo, che porta sempre all'ultima versione pubblicata:
+   `github.com/ariccobello-git/mesozoic/releases/latest/download/mesozoic.apk`
+3. **Confermare l'installazione** e poi eliminare il file scaricato, se Downloader lo propone.
+4. **Avviare Mesozoic** dalla Home o da Impostazioni, App.
+5. **Scegliere "Misura le prestazioni"**, attendere circa un minuto e fotografare i risultati.
+6. **Scegliere "Gioca"** con il controller Xbox collegato: levette, RT, A, Menu.
+7. **Lasciare il gioco aperto 20 minuti** e confrontare gli FPS iniziali e finali.
+
+### Alternativa dal PC con ADB
 1. **Attivare il debug.** Impostazioni, Sistema, Informazioni: premere 7 volte OK su "Build". Poi in Opzioni sviluppatore attivare "Debug USB". I nomi possono variare.
 2. **Leggere l'indirizzo IP** in Impostazioni, Rete e Internet, rete in uso. PC e Stick devono essere sulla stessa rete.
 3. **Sul PC Windows** scaricare gratis Platform Tools da https://developer.android.com/tools/releases/platform-tools, estrarre lo zip e copiare l'APK nella stessa cartella. Aprire il terminale in quella cartella:
@@ -16,11 +26,6 @@ Gli FPS della resa software non dicono nulla sulla Stick.
    .\adb install -r mesozoic-0.2.0.apk
    ```
    Al primo comando la TV chiede di autorizzare il PC. Se la connessione è rifiutata, attivare "Debug wireless", scegliere l'accoppiamento con codice e usare prima `.\adb pair IP:PORTA`, poi `.\adb connect` con la porta mostrata nella schermata principale del debug wireless.
-4. **Avviare Mesozoic** dalla Home o da Impostazioni, App.
-5. **Scegliere "Misura le prestazioni"**, attendere circa un minuto e fotografare i risultati.
-6. **Scegliere "Gioca"** con il controller Xbox collegato: levette, RT, A, Menu.
-7. **Lasciare il gioco aperto 20 minuti** e confrontare gli FPS iniziali e finali.
-8. Al termine disattivare il debug.
 
 ## Problemi noti
 - L'app potrebbe apparire nella Home con l'icona quadrata: manca il banner TV.
