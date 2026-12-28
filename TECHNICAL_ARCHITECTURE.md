@@ -10,7 +10,7 @@
 ## Grafica per Mali-G31 (dalla 0.3.0)
 - Shader propri in `shaders/`: luce e foschia sui vertici, rilievo per pixel solo sugli animali vicini. I materiali standard di Godot costavano da 3 a 9 FPS sulla Stick.
 - Sole fermo: ombre degli alberi disegnate una volta in una mappa, che scurisce suolo, felci e animali. L'ombra degli animali è il corpo schiacciato sul terreno.
-- Cielo come immagine su una cupola. La risoluzione 3D parte da 1080p e scende a 720p o 540p se i fotogrammi superano 37 ms; i testi restano a 1080p.
+- Cielo come immagine su una cupola. La risoluzione 3D parte da 1080p e scende fino a 540p se i fotogrammi superano 37 ms per due controlli di fila; dopo 30 s fluidi riprova a salire; i testi restano a 1080p.
 - La direzione del sole è scritta in tre punti (`light.gdshaderinc`, `world.gd`, `make_textures.py`): vanno cambiati insieme.
 
 ## Moduli

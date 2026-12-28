@@ -39,6 +39,8 @@ Confronto tra le due righe con ombre: circa 155 ns per pixel più 36 ms fissi pe
 | 720p, senza piante | 38,3 | 27,6 |
 
 Il costo per pixel è ora piccolo (circa 4 ns). Pesano 26-28 ms fissi per fotogramma, di cui circa 8 per le piante. Abbassare la risoluzione aiuta poco: per questo la 0.4.0 parte da 1080p.
+
+Versione 0.4.0 in "Gioca": 30 FPS stabili a 540p (riferito dall'utente, 2026-12-28).
 Il controller Xbox non era collegato: resta da provare.
 
 ## Fonti

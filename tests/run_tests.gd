@@ -53,17 +53,7 @@ func _run() -> void:
 	await _test_hunt(main)
 	await _test_death(main)
 
-	# Risoluzione: scende se lento, resta ferma se fluido, non supera il minimo.
-	main._level = 0
-	main._window = 0.0
-	main._frames = 0
-	for i in 100:
-		main._adapt_lines(0.033)
-	_check("risoluzione stabile se fluido", main._level == 0)
-	for i in 400:
-		main._adapt_lines(0.05)
-	_check("risoluzione minima rispettata", main._level == main.LINES.size() - 1)
-	main._level = 0
+	_test_lines(main)
 	var include := FileAccess.get_file_as_string("res://shaders/light.gdshaderinc")
 	var sun: Vector3 = main.world.TO_SUN
 	_check("sole uguale in gioco e shader", include.contains("TO_SUN = vec3(%.3f, %.3f, %.3f)" % [sun.x, sun.y, sun.z]))
@@ -93,6 +83,40 @@ func _run() -> void:
 	print("%d superati, %d falliti" % [_passed, _failed])
 	main.free()
 	quit(1 if _failed > 0 else 0)
+
+
+func _test_lines(main: Node) -> void:
+	main._level = 0
+	main._slow_checks = 0
+	main._restart_window(0.0)
+	_run_frames(main, 4.0, 0.033)
+	_check("risoluzione stabile se fluido", main._level == 0)
+	for i in 10:
+		main._adapt_lines(0.4)
+		_run_frames(main, 6.0, 0.033)
+	_check("gli scatti isolati non abbassano la risoluzione", main._level == 0)
+	_run_frames(main, 2.1, 0.05)
+	_run_frames(main, 4.2, 0.033)
+	_check("un solo rallentamento breve non basta", main._level == 0)
+	_run_frames(main, 40.0, 0.05)
+	_check("risoluzione minima rispettata", main._level == main.LINES.size() - 1)
+	_run_frames(main, 34.0, 0.033)
+	_check("se resta fluido riprova a salire", main._level == main.LINES.size() - 2)
+	# Dispositivo che regge soltanto il minimo: due tentativi, poi piu' nulla.
+	var climbs := 0
+	for i in 30000:
+		var level: int = main._level
+		main._adapt_lines(0.033 if level == main.LINES.size() - 1 else 0.045)
+		climbs += int(main._level < level)
+	_check("smette di riprovare", climbs == 1 and main._level == main.LINES.size() - 1)
+	main._climb_wait = main.CLIMB_SECONDS
+	main._climbing = false
+	main._level = 0
+
+
+func _run_frames(main: Node, seconds: float, frame: float) -> void:
+	for i in ceili(seconds / frame):
+		main._adapt_lines(frame)
 
 
 func _test_vitals() -> void:

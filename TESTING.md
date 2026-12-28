@@ -1,12 +1,12 @@
 # Test
 
 ## Eseguiti il 2026-12-28 (Linux, Godot 4.8)
-- `tests/run_tests.gd`: 52 controlli superati (versione 0.4.0) senza schermo e con resa software a 1920x1080. Gli eventi del controller sono simulati.
+- `tests/run_tests.gd`: 56 controlli superati (versione 0.4.1) senza schermo; la 0.4.0 anche con resa software a 1920x1080. Gli eventi del controller sono simulati.
 - Schermate controllate a vista: menu, corsa, albero abbattuto, bevuta, caccia, morte, misura.
-- APK 0.4.0: firma v2 e v3 valida, allineamento corretto, `armeabi-v7a`, Android 7 o successivo, categoria per la Home TV presente.
+- APK 0.4.1: firma v2 e v3 valida, allineamento corretto, `armeabi-v7a`, Android 7 o successivo, categoria per la Home TV presente.
 
 - Confronto con resa software tra 0.3.0 e 0.4.0, cinque animali: 61,1 e 60,8 ms a 540p, 91,2 e 99,0 ms a 1080p; chiamate di disegno da 77 a 58. È solo un indizio, la conferma spetta alla Stick.
-- Sulla Stick: la 0.3.0 si installa, si avvia e in "Gioca" segna 30 FPS a 540p. La 0.4.0 non è ancora stata provata. Misure in `HARDWARE_COMPATIBILITY.md`.
+- Sulla Stick: la 0.3.0 si installa, si avvia e in "Gioca" segna 30 FPS a 540p. Anche la 0.4.0 dà 30 FPS stabili a 540p (riferito dall'utente). La 0.4.1 non è ancora stata provata. Misure in `HARDWARE_COMPATIBILITY.md`.
 
 ## Da eseguire sulla Stick
 1. **Installare Downloader** dal Play Store e consentirgli "Installa app sconosciute".
@@ -24,7 +24,7 @@
 3. **Sul PC Windows** scaricare gratis Platform Tools da https://developer.android.com/tools/releases/platform-tools, estrarre lo zip e copiare l'APK nella stessa cartella. Aprire il terminale in quella cartella:
    ```
    .\adb connect INDIRIZZO_IP:5555
-   .\adb install -r mesozoic-0.4.0.apk
+   .\adb install -r mesozoic-0.4.1.apk
    ```
    Al primo comando la TV chiede di autorizzare il PC. Se la connessione è rifiutata, attivare "Debug wireless", scegliere l'accoppiamento con codice e usare prima `.\adb pair IP:PORTA`, poi `.\adb connect` con la porta mostrata nella schermata principale del debug wireless.
 
@@ -46,3 +46,4 @@
 | Si passava attraverso alberi e animali | Le collisioni erano rinviate e non dichiarate all'utente nella consegna | Tronchi, animali e carcasse solidi, con test dedicati |
 | Lago invisibile | Superficie dell'acqua disegnata solo dal lato inferiore | Disegno su due lati; schermata dalla riva |
 | Ombra scura sopra gli animali a terra | L'ombra schiacciata sul suolo finiva sopra il corpo sdraiato | Ombra spenta quando l'animale è a terra |
+| Risoluzione ferma a 540p con 30 FPS stabili (causa probabile) | Bastavano 2 secondi lenti per scendere, senza mai risalire | Due controlli lenti di fila, scatti isolati esclusi, risalita dopo 30 s fluidi |

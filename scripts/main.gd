@@ -7,8 +7,10 @@ const REPORT_PATH := "user://report.json"
 const DEADZONE := 0.2
 const PLANTS := 1600
 ## Righe di resa 3D: si parte dal massimo e si scende solo se il gioco rallenta.
-const LINES := [1080, 720, 540]
+const LINES := [1080, 900, 720, 540]
 const SLOW_MS := 37.0
+## Secondi di gioco fluido prima di riprovare una risoluzione piu' alta.
+const CLIMB_SECONDS := 30.0
 const HERD_SIZES := [1.0, 0.95, 1.05, 0.55, 0.9, 0.6]
 const HERD_START := Vector3(-24, 0, -26)
 const RESPAWN_SECONDS := 90.0
@@ -42,8 +44,12 @@ var _tap_time := -10000
 var _sprint := false
 var _plant_count := -1
 var _level := 0
-var _frames := 0
+var _frames := PackedFloat32Array()
 var _window := 0.0
+var _slow_checks := 0
+var _smooth_time := 0.0
+var _climb_wait := CLIMB_SECONDS
+var _climbing := false
 
 
 func _ready() -> void:
@@ -188,9 +194,10 @@ func _enter_play() -> void:
 	_hud_clock = 0.0
 	_help_clock = 14.0
 	_save_clock = SAVE_SECONDS
-	_frames = 0
 	# I primi secondi, con i caricamenti, non contano per la risoluzione.
-	_window = -3.0
+	_slow_checks = 0
+	_smooth_time = 0.0
+	_restart_window(-5.0)
 	_follow_camera(1.0)
 	ui.show_hud()
 
@@ -269,20 +276,52 @@ func _set_lines(lines: int) -> void:
 	get_viewport().scaling_3d_scale = clampf(lines / maxf(DisplayServer.window_get_size().y, 1.0), 0.25, 1.0)
 
 
-## Ogni 2 secondi controlla la fluidita' e, se serve, abbassa la risoluzione 3D.
+## Ogni 2 secondi controlla la fluidita'. Scende dopo due controlli lenti di fila e,
+## se il gioco resta fluido, riprova a salire; dopo due risalite fallite smette.
 func _adapt_lines(delta: float) -> void:
 	_window += delta
 	if _window <= 0.0:
 		return
-	_frames += 1
+	_frames.append(delta * 1000.0)
 	if _window < 2.0:
 		return
-	var ms := 1000.0 * _window / _frames
-	_window = 0.0
-	_frames = 0
-	if ms > SLOW_MS and _level < LINES.size() - 1:
-		_level += 1
-		_set_lines(LINES[_level])
+	var slow := _typical_ms() > SLOW_MS
+	_smooth_time = 0.0 if slow else _smooth_time + _window
+	_slow_checks = _slow_checks + 1 if slow else 0
+	_restart_window(0.0)
+	if _slow_checks >= 2 and _level < LINES.size() - 1:
+		if _climbing:
+			_climb_wait = CLIMB_SECONDS * 4.0 if _climb_wait == CLIMB_SECONDS else INF
+		_change_level(1)
+	elif _level > 0 and _smooth_time >= _climb_wait:
+		_change_level(-1)
+	elif _smooth_time >= CLIMB_SECONDS:
+		_climbing = false
+
+
+## Durata media dei fotogrammi senza il 10% piu' lento: gli scatti isolati non contano.
+func _typical_ms() -> float:
+	_frames.sort()
+	var count := maxi(1, floori(_frames.size() * 0.9))
+	var total := 0.0
+	for i in count:
+		total += _frames[i]
+	return total / count
+
+
+func _restart_window(start: float) -> void:
+	_window = start
+	_frames.clear()
+
+
+func _change_level(step: int) -> void:
+	_level += step
+	_climbing = step < 0
+	_slow_checks = 0
+	_smooth_time = 0.0
+	# Il cambio di risoluzione puo' dare uno scatto: non va contato.
+	_restart_window(-0.5)
+	_set_lines(LINES[_level])
 
 
 # --- Partita ----------------------------------------------------------------

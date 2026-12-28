@@ -1,5 +1,9 @@
 # Modifiche
 
+## 0.4.1 (2026-12-28)
+- Risoluzione più nitida quando possibile: gli scatti isolati non la abbassano più e, se il gioco resta fluido, riprova a salire.
+- Aggiunto il gradino a 900p.
+
 ## 0.4.0 (2026-12-28)
 - Prima fetta giocabile: salute, energia, cibo e acqua; caccia, morso, pasto, bevuta, morte.
 - Branco di sei Edmontosaurus che pascola, beve, si allarma e fugge.
