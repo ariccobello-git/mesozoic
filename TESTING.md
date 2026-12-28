@@ -1,0 +1,34 @@
+# Test
+
+## Eseguiti il 2026-12-28 (Linux, Godot 4.8)
+- `tests/run_tests.gd`: 19 controlli superati senza schermo e con resa software a 1920x1080. Gli eventi del controller sono simulati.
+- Schermate controllate a vista: menu, gioco, ruggito, risultati.
+- APK 0.1.0: firma v2 e v3 valida, allineamento corretto, `armeabi-v7a`, Android 7 o successivo, categoria per la Home TV presente.
+
+Gli FPS della resa software non dicono nulla sulla Stick.
+
+## Da eseguire sulla Stick
+1. **Attivare il debug.** Impostazioni, Sistema, Informazioni: premere 7 volte OK su "Build". Poi in Opzioni sviluppatore attivare "Debug USB". I nomi possono variare.
+2. **Leggere l'indirizzo IP** in Impostazioni, Rete e Internet, rete in uso. PC e Stick devono essere sulla stessa rete.
+3. **Sul PC Windows** scaricare gratis Platform Tools da https://developer.android.com/tools/releases/platform-tools, estrarre lo zip e copiare l'APK nella stessa cartella. Aprire il terminale in quella cartella:
+   ```
+   .\adb connect INDIRIZZO_IP:5555
+   .\adb install -r mesozoic-0.1.0.apk
+   ```
+   Al primo comando la TV chiede di autorizzare il PC. Se la connessione è rifiutata, attivare "Debug wireless", scegliere l'accoppiamento con codice e usare prima `.\adb pair IP:PORTA`, poi `.\adb connect` con la porta mostrata nella schermata principale del debug wireless.
+4. **Avviare Mesozoic** dalla Home o da Impostazioni, App.
+5. **Scegliere "Misura le prestazioni"**, attendere circa un minuto e fotografare i risultati.
+6. **Scegliere "Gioca"** con il controller Xbox collegato: levette, RT, A, Menu.
+7. **Lasciare il gioco aperto 20 minuti** e confrontare gli FPS iniziali e finali.
+8. Al termine disattivare il debug.
+
+## Problemi noti
+- L'app potrebbe apparire nella Home con l'icona quadrata: manca il banner TV.
+- La telecamera non evita gli alberi.
+
+## Errori e cause
+| Errore | Causa | Rimedio |
+|---|---|---|
+| T. rex nascosto dal pannello del menu | Guardando verso +Z la destra dello schermo è -X | Controllare sempre le inquadrature con una schermata |
+| Esportazione rifiutata per pacchetti SDK mancanti | Godot controlla l'esistenza di cartelle che senza Gradle non usa | Crearle vuote, come descritto in `TECHNICAL_ARCHITECTURE.md` |
+| Frequenza video assurda nel rapporto | Senza monitor reale Godot restituisce un valore non valido | Limitata a zero |
